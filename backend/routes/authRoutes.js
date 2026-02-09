@@ -1,0 +1,13 @@
+const express = require("express");
+const router = express.Router();
+const {
+  registerUser,
+  loginUser,
+  getMe,
+} = require("../controllers/authController");
+
+router.post("/register", registerUser);
+router.post("/login", loginUser);
+router.get("/me", getMe); // Protect this route with middleware if needed later
+
+module.exports = router;
