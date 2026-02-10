@@ -71,12 +71,7 @@ const DashboardLayout = ({ user, setUser }) => {
             className="text-2xl font-bold text-indigo-600 flex items-center gap-2"
           >
             <BookOpen className="w-8 h-8" />
-            <span>
-              EduFlow
-              <span className="text-xs bg-indigo-600 text-white px-1.5 py-0.5 rounded ml-1">
-                AI
-              </span>
-            </span>
+            <span>UniTask</span>
           </Link>
           <button
             onClick={() => setIsMobileMenuOpen(false)}

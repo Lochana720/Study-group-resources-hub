@@ -7,7 +7,7 @@ const Home = () => {
       {/* Navbar */}
       <nav className="p-6 flex justify-between items-center max-w-6xl mx-auto w-full">
         <div className="text-2xl font-bold flex items-center gap-2">
-          <BookOpen className="w-8 h-8" /> EduFlow
+          <BookOpen className="w-8 h-8" /> UniTask
         </div>
         <div className="space-x-4">
           <Link
