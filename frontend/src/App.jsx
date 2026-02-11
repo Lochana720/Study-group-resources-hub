@@ -11,6 +11,9 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
 import Calendar from "./pages/Calendar";
+import Courses from "./pages/Courses";
+import PriorityTracking from "./pages/PriorityTracking";
+import Groups from "./pages/Groups";
 
 function App() {
   const [user, setUser] = useState(null);
@@ -45,10 +48,10 @@ function App() {
             element={<DashboardOverview user={user} />}
           />
           <Route path="/calendar" element={<Calendar />} />
-          <Route
-            path="/groups"
-            element={<div className="p-10">Study Groups Page</div>}
-          />
+          <Route path="/courses" element={<Courses />} />
+          <Route path="/priority" element={<PriorityTracking />} />
+          <Route path="/groups" element={<Groups user={user} />} />
+          
           <Route
             path="/settings"
             element={<div className="p-10">Settings Page</div>}

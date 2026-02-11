@@ -10,6 +10,7 @@ import {
   X,
   Bell,
   BookOpen,
+  Flame,
 } from "lucide-react";
 
 const DashboardLayout = ({ user, setUser }) => {
@@ -33,6 +34,14 @@ const DashboardLayout = ({ user, setUser }) => {
       icon: <Calendar size={20} />,
       label: "Calendar",
       path: "/calendar",
+    },
+    { icon: <BookOpen size={20} />, 
+      label: 'My Assignments', 
+      path: '/courses' 
+    },
+    { icon: <Flame size={20} />, 
+      label: 'Priority & Tracking', 
+      path: '/priority' 
     },
     {
       icon: <Users size={20} />,
