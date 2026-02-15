@@ -31,17 +31,19 @@ const DashboardLayout = ({ user, setUser }) => {
       path: "/dashboard",
     },
     {
+      icon: <BookOpen size={20} />,
+      label: "My Assignments",
+      path: "/assignments",
+    },
+    {
       icon: <Calendar size={20} />,
       label: "Calendar",
       path: "/calendar",
     },
-    { icon: <BookOpen size={20} />, 
-      label: 'My Assignments', 
-      path: '/courses' 
-    },
-    { icon: <Flame size={20} />, 
-      label: 'Priority & Tracking', 
-      path: '/priority' 
+    {
+      icon: <Flame size={20} />,
+      label: "Priority & Tracking",
+      path: "/priority",
     },
     {
       icon: <Users size={20} />,

@@ -1,6 +1,6 @@
-const jwt = require("jsonwebtoken");
-const bcrypt = require("bcryptjs");
-const User = require("../models/User");
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
+import User from "../models/User.js";
 
 // Generate JWT
 const generateToken = (id) => {
@@ -8,7 +8,7 @@ const generateToken = (id) => {
 };
 
 // @desc    Register new user
-// @route   POST /api/auth/register
+// @route   POST /api/auth/registera
 const registerUser = async (req, res) => {
   const { name, email, password } = req.body;
 
@@ -71,4 +71,4 @@ const getMe = async (req, res) => {
   res.status(200).json(req.user);
 };
 
-module.exports = { registerUser, loginUser, getMe };
+export { registerUser, loginUser, getMe };

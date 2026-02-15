@@ -1,13 +1,13 @@
-const express = require("express");
+import express from "express";
 const router = express.Router();
-const {
+import {
   registerUser,
   loginUser,
   getMe,
-} = require("../controllers/authController");
+} from "../controllers/authController.js";
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.get("/me", getMe); // Protect this route with middleware if needed later
 
-module.exports = router;
+export default router;

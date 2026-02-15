@@ -11,7 +11,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
 import Calendar from "./pages/Calendar";
-import Courses from "./pages/Courses";
+import Assignments from "./pages/Assignments";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
 
@@ -47,11 +47,11 @@ function App() {
             path="/dashboard"
             element={<DashboardOverview user={user} />}
           />
+          <Route path="/Assignments" element={<Assignments />} />
           <Route path="/calendar" element={<Calendar />} />
-          <Route path="/courses" element={<Courses />} />
           <Route path="/priority" element={<PriorityTracking />} />
           <Route path="/groups" element={<Groups user={user} />} />
-          
+
           <Route
             path="/settings"
             element={<div className="p-10">Settings Page</div>}
