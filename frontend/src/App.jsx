@@ -29,7 +29,7 @@ function App() {
         {/* Public Routes */}
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login setUser={setUser} />} />
-        <Route path="/register" element={<Register setUser={setUser} />} />
+        <Route path="/signup" element={<Register setUser={setUser} />} />
 
         {/* PROTECTED LAYOUT ROUTE */}
         {/* This wraps all authenticated pages so they get the Sidebar/Header */}

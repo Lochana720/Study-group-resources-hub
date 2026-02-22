@@ -92,28 +92,6 @@ const DashboardLayout = ({ user, setUser }) => {
           </button>
         </div>
 
-        {/* User Profile Summary */}
-        <div className="p-6 bg-indigo-50 mx-4 mt-4 rounded-xl">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-indigo-200 rounded-full flex items-center justify-center text-indigo-700 font-bold border-2 border-white">
-              {user?.name?.charAt(0).toUpperCase() || "U"}
-            </div>
-            <div>
-              <h4 className="font-bold text-gray-800 text-sm">{user?.name}</h4>
-              <p className="text-xs text-indigo-600 font-medium">
-                Level 5 Scholar
-              </p>
-            </div>
-          </div>
-          {/* XP Bar */}
-          <div className="w-full bg-indigo-200 h-1.5 rounded-full overflow-hidden">
-            <div className="bg-indigo-600 h-full w-[75%]"></div>
-          </div>
-          <p className="text-[10px] text-right text-indigo-500 mt-1">
-            850 / 1000 XP
-          </p>
-        </div>
-
         {/* Navigation Links */}
         <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
           {navItems.map((item) => {
