@@ -4,7 +4,8 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useAuth } from "./context/AuthContext";
+
 import DashboardLayout from "./layouts/DashboardLayout";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -16,50 +17,34 @@ import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
 
 function App() {
-  const [user, setUser] = useState(null);
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    const loggedInUser = localStorage.getItem("user");
-    if (loggedInUser) setUser(JSON.parse(loggedInUser));
-  }, []);
+  if (loading) return null; // or spinner
 
   return (
     <Router>
       <Routes>
-        {/* Public Routes */}
+        {/* Public */}
         <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login setUser={setUser} />} />
-        <Route path="/signup" element={<Register setUser={setUser} />} />
-
-        {/* PROTECTED LAYOUT ROUTE */}
-        {/* This wraps all authenticated pages so they get the Sidebar/Header */}
         <Route
-          element={
-            user ? (
-              <DashboardLayout user={user} setUser={setUser} />
-            ) : (
-              <Navigate to="/login" />
-            )
-          }
-        >
-          {/* Top-Level URLs */}
-          <Route
-            path="/dashboard"
-            element={<DashboardOverview user={user} />}
-          />
-          <Route path="/Assignments" element={<Assignments />} />
+          path="/login"
+          element={!user ? <Login /> : <Navigate to="/dashboard" />}
+        />
+        <Route
+          path="/signup"
+          element={!user ? <Register /> : <Navigate to="/dashboard" />}
+        />
+
+        {/* Protected */}
+        <Route element={user ? <DashboardLayout /> : <Navigate to="/login" />}>
+          <Route path="/dashboard" element={<DashboardOverview />} />
+          <Route path="/assignments" element={<Assignments />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/priority" element={<PriorityTracking />} />
-          <Route path="/groups" element={<Groups user={user} />} />
-
-          <Route
-            path="/settings"
-            element={<div className="p-10">Settings Page</div>}
-          />
+          <Route path="/groups" element={<Groups />} />
         </Route>
 
-        {/* Redirect unknown routes to dashboard if logged in */}
-        <Route path="*" element={<Navigate to={user ? "/dashboard" : "/"} />} />
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </Router>
   );

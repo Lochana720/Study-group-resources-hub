@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import api from "@/utils/axiosInstance";
+import { useAuth } from "@/context/AuthContext";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -122,6 +124,7 @@ function ForgotPasswordModal({ onClose }) {
 
 /* ================= LOGIN PAGE ================= */
 export default function LoginPage() {
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -133,25 +136,17 @@ export default function LoginPage() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
+    const res = await api.post("/auth/login", { email, password });
 
-    try {
-      const res = await axios.post("http://localhost:5000/api/auth/login", {
-        email,
-        password,
-      });
+    login({
+      user: res.data.user,
+      token: res.data.token,
+      expiresAt: Date.now() + res.data.expiresIn * 1000,
+    });
 
-      localStorage.setItem("user", JSON.stringify(res.data));
-      navigate("/dashboard");
-    } catch (err) {
-      setError(err.response?.data?.message || "Login failed");
-    } finally {
-      setLoading(false);
-    }
+    navigate("/dashboard");
   };
 
-  /* ===== UI BELOW IS COMPLETELY UNCHANGED ===== */
   return (
     <>
       {showForgot && (

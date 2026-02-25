@@ -1,6 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/context/AuthContext";
+import { User, LogOut, LayoutDashboard } from "lucide-react";
 import {
   CheckCircle2,
   Zap,
@@ -78,17 +81,38 @@ const testimonials = [
 ];
 
 export default function Home() {
+  const { user, logout } = useAuth();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const navigate = useNavigate();
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsProfileOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Nav */}
       <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <BookOpen className="h-4 w-4 text-primary-foreground" />
+          <Link to="/home" className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
+                <BookOpen className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <span className="text-xl font-bold text-foreground">UniTask</span>
             </div>
-            <span className="text-xl font-bold text-foreground">UniTask</span>
-          </div>
+          </Link>
           <nav className="hidden items-center gap-8 md:flex">
             <a
               href="#features"
@@ -103,15 +127,71 @@ export default function Home() {
               Reviews
             </a>
           </nav>
-          <div className="flex items-center gap-3">
-            <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Log in
-              </Button>
-            </Link>
-            <Link to="/signup">
-              <Button size="sm">Get Started Free</Button>
-            </Link>
+          <div className="relative flex items-center gap-3">
+            {!user ? (
+              <>
+                {/* NOT LOGGED IN */}
+                <Link to="/login">
+                  <Button variant="ghost" size="sm">
+                    Log in
+                  </Button>
+                </Link>
+                <Link to="/signup">
+                  <Button size="sm">Get Started Free</Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                {/* LOGGED IN */}
+                <button
+                  onClick={() => setIsProfileOpen((p) => !p)}
+                  className="h-9 w-9 rounded-full bg-primary/10 text-primary
+                   flex items-center justify-center font-bold border"
+                >
+                  {user.name.charAt(0).toUpperCase()}
+                </button>
+
+                {isProfileOpen && (
+                  <div
+                    ref={dropdownRef}
+                    className="absolute right-0 top-12 w-48 bg-card border border-border
+                     rounded-xl shadow-lg overflow-hidden z-50"
+                  >
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate("/dashboard");
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-sm hover:bg-muted"
+                    >
+                      <LayoutDashboard size={16} /> Dashboard
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate("/profile");
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-sm hover:bg-muted"
+                    >
+                      <User size={16} /> Profile
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        logout();
+                        navigate("/login");
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-sm
+                       text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut size={16} /> Logout
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -124,6 +204,15 @@ export default function Home() {
           <div className="absolute -right-40 top-20 h-96 w-96 rounded-full bg-secondary/10 blur-3xl" />
           <div className="absolute bottom-0 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-accent/5 blur-3xl" />
         </div>
+
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              "linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
 
         <div className="relative mx-auto max-w-3xl">
           <Badge className="mb-6 bg-primary/10 text-primary hover:bg-primary/20">

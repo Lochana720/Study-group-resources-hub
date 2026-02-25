@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+
+import api from "@/utils/axiosInstance";
+import { useAuth } from "@/context/AuthContext";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,48 +18,57 @@ import {
   Lock,
   User,
   ArrowRight,
-  CheckCircle2,
 } from "lucide-react";
 
 /* ---------- UI helper (UNCHANGED) ---------- */
 function StrengthBar({ password }) {
-  const checks = [
-    password.length >= 6,
-    /[A-Z]/.test(password),
-    /\d/.test(password),
-    /[^A-Za-z0-9]/.test(password),
-  ];
-  const score = checks.filter(Boolean).length;
-  const config = [
-    { label: "", color: "bg-muted" },
-    { label: "Weak", color: "bg-destructive" },
-    { label: "Fair", color: "bg-[hsl(var(--accent))]" },
-    { label: "Good", color: "bg-[hsl(var(--secondary))]" },
-    { label: "Strong", color: "bg-[hsl(var(--success))]" },
-  ];
   if (!password) return null;
+
+  let score = 0;
+
+  if (password.length >= 6) score++;
+  if (password.length >= 10) score++; // length matters
+  if (/[A-Z]/.test(password)) score++;
+  if (/\d/.test(password)) score++;
+  if (/[^A-Za-z0-9]/.test(password)) score++;
+
+  // Clamp score to max 4 (for UI bars)
+  score = Math.min(score, 4);
+
+  const levels = [
+    { label: "Weak", color: "bg-destructive" },
+    { label: "Fair", color: "bg-orange-400" },
+    { label: "Good", color: "bg-yellow-400" },
+    { label: "Strong", color: "bg-green-500" },
+  ];
+
+  const current = levels[score - 1];
+
   return (
     <div className="mt-2 space-y-1.5">
+      {/* Bars */}
       <div className="flex gap-1">
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
             className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-              i < score ? config[score].color : "bg-muted"
+              i < score ? current.color : "bg-muted"
             }`}
           />
         ))}
       </div>
+
+      {/* Label */}
       <span
         className={`text-xs font-medium ${
           score >= 3
-            ? "text-[hsl(var(--success))]"
+            ? "text-green-600"
             : score === 2
-              ? "text-[hsl(var(--accent))]"
-              : "text-destructive"
+              ? "text-yellow-600"
+              : "text-red-600"
         }`}
       >
-        {config[score].label} password
+        {current?.label || "Weak"} password
       </span>
     </div>
   );
@@ -66,6 +77,7 @@ function StrengthBar({ password }) {
 /* ---------- MAIN COMPONENT ---------- */
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -86,14 +98,20 @@ export default function RegisterPage() {
     setError("");
 
     try {
-      await axios.post("http://localhost:5000/api/auth/register", {
+      const res = await api.post("/auth/register", {
         name,
         email,
         password,
       });
 
-      // ✅ ONLY FLOW CHANGE
-      navigate("/login");
+      // ✅ AUTO LOGIN (NEW SYSTEM)
+      login({
+        user: res.data.user,
+        token: res.data.token,
+        expiresAt: Date.now() + res.data.expiresIn * 1000,
+      });
+
+      navigate("/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
     } finally {
@@ -111,19 +129,9 @@ export default function RegisterPage() {
         <div className="absolute left-0 top-1/3 h-64 w-64 rounded-full bg-primary/10 blur-[80px]" />
       </div>
 
-      {/* Grid pattern */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.03]"
-        style={{
-          backgroundImage:
-            "linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)",
-          backgroundSize: "40px 40px",
-        }}
-      />
-
       {/* Logo */}
-      <Link to="/home" className="relative mb-10 flex items-center gap-3 group">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30 transition-transform group-hover:scale-105">
+      <Link to="/" className="relative mb-10 flex items-center gap-3 group">
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30">
           <BookOpen className="h-5 w-5 text-primary-foreground" />
         </div>
         <span className="text-2xl font-bold tracking-tight">UniTask</span>
@@ -148,63 +156,38 @@ export default function RegisterPage() {
           <form onSubmit={handleSignup} className="space-y-4">
             {/* Name */}
             <div className="space-y-1.5">
-              <Label htmlFor="name">Full name</Label>
-              <div className="relative">
-                <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-12 rounded-xl pl-10"
-                  required
-                />
-              </div>
+              <Label>Full name</Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
             </div>
 
             {/* Email */}
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email address</Label>
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 rounded-xl pl-10"
-                  required
-                />
-              </div>
+              <Label>Email address</Label>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
             </div>
 
             {/* Password */}
             <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 rounded-xl pl-10 pr-11"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2"
-                >
-                  {showPassword ? <EyeOff /> : <Eye />}
-                </button>
-              </div>
+              <Label>Password</Label>
+              <Input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
               <StrengthBar password={password} />
             </div>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="h-12 w-full rounded-xl gap-2"
-            >
+
+            <Button type="submit" disabled={loading} className="h-12 w-full">
               {loading ? (
                 <>
                   <Loader2 className="animate-spin h-4 w-4" /> Creating account…
@@ -215,17 +198,13 @@ export default function RegisterPage() {
                 </>
               )}
             </Button>
-            <div className="mb-8 text-center">
-              <p className="mt-2 text-sm text-muted-foreground">
-                Already have one?{" "}
-                <Link
-                  to="/login"
-                  className="font-semibold text-primary hover:underline underline-offset-2"
-                >
-                  Log in
-                </Link>
-              </p>
-            </div>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Already have one?{" "}
+              <Link to="/login" className="font-semibold text-primary">
+                Log in
+              </Link>
+            </p>
           </form>
         </div>
       </div>
