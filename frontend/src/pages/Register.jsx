@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import api from "@/utils/axiosInstance";
+import api from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
 
 import { Button } from "@/components/ui/button";
@@ -128,6 +128,16 @@ export default function RegisterPage() {
         <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-secondary/15 blur-[100px]" />
         <div className="absolute left-0 top-1/3 h-64 w-64 rounded-full bg-primary/10 blur-[80px]" />
       </div>
+
+      {/* Grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.03]"
+        style={{
+          backgroundImage:
+            "linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+        }}
+      />
 
       {/* Logo */}
       <Link to="/" className="relative mb-10 flex items-center gap-3 group">

@@ -1,16 +1,19 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: "/api",
 });
 
-api.interceptors.request.use((req) => {
+// Attach token automatically
+api.interceptors.request.use((config) => {
   const stored = localStorage.getItem("auth");
   if (stored) {
     const { token } = JSON.parse(stored);
-    req.headers.Authorization = `Bearer ${token}`;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
   }
-  return req;
+  return config;
 });
 
 export default api;
