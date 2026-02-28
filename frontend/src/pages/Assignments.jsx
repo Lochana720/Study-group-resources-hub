@@ -1,5 +1,10 @@
-import { useState } from "react";
-import axios from "axios";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../utils/api";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Calendar } from "lucide-react";
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState([]);
@@ -8,10 +13,26 @@ export default function Assignments() {
   const [description, setDescription] = useState("");
   const [aiData, setAiData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchAssignments();
+  }, []);
+
+  const fetchAssignments = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("/assignments");
+      setAssignments(res.data);
+      setLoading(false);
+    } catch (err) {
+      console.error("Failed to load assignments", err);
+    }
+  };
 
   const generateAI = async () => {
     setLoading(true);
-    const res = await axios.post("/api/assignments/ai-breakdown", {
+    const res = await api.post("/assignments/ai-breakdown", {
       description,
     });
     setAiData(res.data);
@@ -27,39 +48,84 @@ export default function Assignments() {
       subtasks: aiData.subtasks,
     };
 
-    await axios.post("/api/assignments/save", payload);
-
-    setAssignments((prev) => [...prev, payload]);
+    await api.post("/assignments/save", payload);
+    await fetchAssignments();
+    //setAssignments((prev) => [...prev, payload]);
     setOpen(false);
     setAiData(null);
     setDescription("");
   };
 
   return (
-    <div className="p-8">
+    <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Assignments</h1>
         <button
           onClick={() => setOpen(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded"
+          className="bg-blue-600/90 text-white px-4 py-2 rounded"
         >
           + Add Assignment
         </button>
       </div>
-
       {/* Assignment Cards */}
-      {assignments.length === 0 ? (
+      {loading ? (
+        <p className="text-gray-500">Loading assignments...</p>
+      ) : assignments.length === 0 ? (
         <p className="text-gray-500">No assignments yet.</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {assignments.map((a, i) => (
-            <div key={i} className="p-4 border rounded-xl shadow">
-              <h3 className="font-semibold">{a.title}</h3>
-              <p className="text-sm text-gray-500">
-                Subtasks: {a.subtasks.length}
-              </p>
-            </div>
+          {assignments.map((a) => (
+            <Card
+              key={a._id}
+              className="border-0 shadow-card transition-all duration-300 hover:shadow-glow hover:-translate-y-1 cursor-pointer h-full"
+            >
+              <div
+                onClick={() => navigate(`/assignments/${a._id}`)}
+                className="border rounded-xl h-full flex flex-col"
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base">{a.title}</CardTitle>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {a.course}
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="text-xs">
+                      {a.deadline ? "Overdue" : "In Progress"}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs text-muted-foreground mb-1.5">
+                      <span>Progress</span>
+                    </div>
+                    <Progress
+                      value={
+                        a.completed && a.subtaskCount > 0
+                          ? Math.floor((a.completed / a.subtaskCount) * 100)
+                          : 0
+                      }
+                      className="h-2"
+                    />
+                    <p className="text-sm text-gray-600 mt-1">
+                      Subtasks: <b>{a.subtaskCount}</b>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>
+                      Due{" "}
+                      {a.deadline
+                        ? new Date(a.deadline).toLocaleDateString()
+                        : "No Deadline"}
+                    </span>
+                  </div>
+                </CardContent>
+              </div>
+            </Card>
           ))}
         </div>
       )}

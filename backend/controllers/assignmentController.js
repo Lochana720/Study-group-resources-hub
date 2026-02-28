@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Assignment from "../models/Assignment.js";
 import Subtask from "../models/Subtask.js";
 import { generateBreakdown } from "../services/groqService.js";
@@ -28,6 +29,7 @@ export const aiBreakdown = async (req, res) => {
  */
 export const saveAssignment = async (req, res) => {
   try {
+    const userId = req.user.id;
     const { title, course, description, deadline, subtasks } = req.body;
 
     // 🔒 Basic validation
@@ -39,6 +41,7 @@ export const saveAssignment = async (req, res) => {
 
     // 1️⃣ Create Assignment
     const assignment = await Assignment.create({
+      userId,
       title,
       course,
       description,
@@ -48,10 +51,12 @@ export const saveAssignment = async (req, res) => {
     // 2️⃣ Create Subtasks linked to assignment
     const subtaskDocs = await Subtask.insertMany(
       subtasks.map((task) => ({
+        userId,
         assignmentId: assignment._id,
         title: task.title,
+        description: task.description,
         estimatedHours: task.estimatedHours || 1,
-        status: "pending",
+        completed: task.completed || false,
       })),
     );
 
@@ -78,14 +83,51 @@ export const saveAssignment = async (req, res) => {
  */
 export const getAssignments = async (req, res) => {
   try {
-    const assignments = await Assignment.find()
-      .populate("subtasks")
-      .sort({ createdAt: -1 });
+    const userId = req.user._id;
+    const assignments = await Assignment.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+      {
+        $lookup: {
+          from: "subtasks",
+          localField: "_id",
+          foreignField: "assignmentId",
+          as: "subtasks",
+        },
+      },
+      {
+        $project: {
+          title: 1,
+          course: 1,
+          deadline: 1,
+          createdAt: 1,
+          subtaskCount: { $size: "$subtasks" },
+        },
+      },
+      { $sort: { createdAt: -1 } },
+    ]);
 
     res.json(assignments);
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to fetch assignments",
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch assignments" });
+  }
+};
+
+// GET /api/assignments/:id
+export const getAssignmentById = async (req, res) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    const subtasks = await Subtask.find({
+      assignmentId: assignment._id,
     });
+
+    res.json({ assignment, subtasks });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to load assignment" });
   }
 };

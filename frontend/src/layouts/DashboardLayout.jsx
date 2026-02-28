@@ -77,13 +77,13 @@ const DashboardLayout = () => {
       {/* SIDEBAR */}
       <aside
         className={`
-          fixed md:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200
+          fixed md:static inset-y-0 left-0 w-64 bg-white border-r border-gray-200
           transform transition-transform duration-300 flex flex-col
           ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
       >
         {/* LOGO */}
-        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+        <div className="p-4 border-b border-gray-100 flex justify-center items-center">
           <Link
             to="/"
             className="text-2xl font-bold text-indigo-600 flex items-center gap-2"
