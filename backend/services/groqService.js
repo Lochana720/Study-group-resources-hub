@@ -38,9 +38,10 @@ Return ONLY a valid JSON object with no markdown, no explanations, no code block
 Return the response in this exact JSON format:
 {
   "title": "clear, concise assignment title",
+  "course": "General if not specified",
   "deadline": "YYYY-MM-DD or empty string if not mentioned",
   "subtasks": [
-    { "title": "specific, actionable subtask", "estimatedHours": realistic_number }
+    { "title": "specific, actionable subtask", "description": "brief description of the subtask", "estimatedHours": realistic_number, "completed": false },
   ]
 }
 
