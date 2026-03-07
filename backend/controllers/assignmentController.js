@@ -30,10 +30,25 @@ export const aiBreakdown = async (req, res) => {
 export const saveAssignment = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { title, course, description, deadline, subtasks } = req.body;
+    const {
+      title,
+      course,
+      aiDescription,
+      deadline,
+      totalEstimatedHours,
+      realisticDays,
+      subtasks,
+    } = req.body;
 
     // 🔒 Basic validation
-    if (!title || !course || !description || !subtasks?.length) {
+    if (
+      !title ||
+      !course ||
+      !aiDescription ||
+      !totalEstimatedHours ||
+      !realisticDays ||
+      !subtasks?.length
+    ) {
       return res.status(400).json({
         message: "Missing required fields",
       });
@@ -44,8 +59,10 @@ export const saveAssignment = async (req, res) => {
       userId,
       title,
       course,
-      description,
+      aiDescription,
       deadline,
+      totalEstimatedHours,
+      realisticDays,
     });
 
     // 2️⃣ Create Subtasks linked to assignment
@@ -54,8 +71,9 @@ export const saveAssignment = async (req, res) => {
         userId,
         assignmentId: assignment._id,
         title: task.title,
-        description: task.description,
+        subDescription: task.subDescription || "",
         estimatedHours: task.estimatedHours || 1,
+        difficultyLevel: task.difficultyLevel || "Medium",
         completed: task.completed || false,
       })),
     );
@@ -129,5 +147,29 @@ export const getAssignmentById = async (req, res) => {
     res.json({ assignment, subtasks });
   } catch (error) {
     res.status(500).json({ message: "Failed to load assignment" });
+  }
+};
+
+// DELETE /api/assignments/:id
+export const deleteAssignment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // 1. Check assignment exists
+    const assignment = await Assignment.findById(id);
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    // 2. Delete all related subtasks
+    await Subtask.deleteMany({ assignmentId: id });
+
+    // 3. Delete assignment
+    await Assignment.findByIdAndDelete(id);
+
+    res.json({ message: "Assignment and subtasks deleted successfully" });
+  } catch (error) {
+    console.error("Delete assignment error:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };

@@ -15,7 +15,7 @@ const assignmentSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    description: {
+    aiDescription: {
       type: String,
       required: true,
     },
@@ -30,36 +30,27 @@ const assignmentSchema = new mongoose.Schema(
     realisticDays: {
       type: Number,
       required: true,
+      min: 1,
     },
     status: {
       type: String,
       enum: ["Draft", "Active", "Completed", "Archived"],
       default: "Active",
     },
-    aiGenerated: {
-      type: Boolean,
-      default: true,
-    },
+
     // Filled during Smart Priority stage
-    priorityScore: {
-      type: Number,
-      default: 0,
-    },
+
     // Filled progressively in Priority & Calendar stages
-    preferences: {
-      difficultyLevel: {
-        type: String,
-        enum: ["Easy", "Medium", "Hard"],
-        default: null,
-      },
-      avoidWeekends: {
-        type: Boolean,
-        default: null,
-      },
-      dailyStudyLimitHours: {
-        type: Number,
-        default: null,
-      },
+    manuallyAdded: {
+      type: Boolean,
+      default: false,
+    },
+
+    dailyStudyLimitHours: {
+      type: Number,
+      min: 1,
+      max: 24,
+      default: null,
     },
   },
   { timestamps: true },

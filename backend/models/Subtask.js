@@ -16,17 +16,30 @@ const subtaskSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    description: {
+    subDescription: {
       type: String,
       required: true,
     },
     estimatedHours: {
       type: Number,
       required: true,
+      min: 0.25,
+    },
+    difficultyLevel: {
+      type: String,
+      enum: ["Easy", "Medium", "Hard"],
+      default: "Medium",
     },
     // Filled during Smart Priority stage
-    priority: {
+    priorityLevel: {
+      type: String,
+      enum: ["Low", "Medium", "High"],
+      default: "Medium",
+    },
+    priorityScore: {
       type: Number,
+      min: 0,
+      max: 100,
       default: 0,
     },
     order: {
@@ -38,17 +51,8 @@ const subtaskSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    progress: {
-      type: Number,
-      min: 0,
-      max: 100,
-      default: 0,
-    },
+
     completed: {
-      type: Boolean,
-      default: false,
-    },
-    manuallyAdded: {
       type: Boolean,
       default: false,
     },
