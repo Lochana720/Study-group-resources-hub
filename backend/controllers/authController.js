@@ -36,8 +36,9 @@ export const register = async (req, res) => {
       token,
       expiresIn: TOKEN_EXPIRE_SECONDS,
     });
-  } catch {
-    res.status(500).json({ message: "Server error" });
+  } catch (error) {
+    console.error("Register Error:", error);
+    res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 
@@ -57,7 +58,8 @@ export const login = async (req, res) => {
       token,
       expiresIn: TOKEN_EXPIRE_SECONDS,
     });
-  } catch {
-    res.status(500).json({ message: "Server error" });
+  } catch (error) {
+    console.error("Login Error:", error);
+    res.status(500).json({ message: "Server error", error: error.message });
   }
 };

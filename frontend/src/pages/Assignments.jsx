@@ -32,11 +32,17 @@ export default function Assignments() {
 
   const generateAI = async () => {
     setLoading(true);
-    const res = await api.post("/assignments/ai-breakdown", {
-      description,
-    });
-    setAiData(res.data);
-    setLoading(false);
+    try {
+      const res = await api.post("/assignments/ai-breakdown", {
+        description,
+      });
+      setAiData(res.data);
+    } catch (err) {
+      console.error("AI Breakdown failed", err);
+      alert("AI Breakdown failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const saveAssignment = async () => {
@@ -50,12 +56,19 @@ export default function Assignments() {
       subtasks: aiData.subtasks,
     };
 
-    await api.post("/assignments/save", payload);
-    await fetchAssignments();
-    //setAssignments((prev) => [...prev, payload]);
-    setOpen(false);
-    setAiData(null);
-    setDescription("");
+    setLoading(true);
+    try {
+      await api.post("/assignments/save", payload);
+      await fetchAssignments();
+      setOpen(false);
+      setAiData(null);
+      setDescription("");
+    } catch (err) {
+      console.error("Failed to save assignment", err);
+      alert("Failed to save assignment. Please check inputs or try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const deleteAssignment = async (id) => {
