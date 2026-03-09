@@ -4,8 +4,8 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import assignmentRoutes from "./routes/assignmentRoutes.js";
-import calendarRoutes from "./routes/calendarRoutes.js";
-import priorityRoutes from "./routes/priorityRoutes.js";
+//import calendarRoutes from "./routes/calendarRoutes.js";
+//import priorityRoutes from "./routes/priorityRoutes.js";
 
 dotenv.config();
 // Connect to Database
@@ -20,8 +20,8 @@ app.use(cors());
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/assignments", assignmentRoutes);
-app.use("/api/calendar", calendarRoutes);
-app.use("/api/priority", priorityRoutes);
+//app.use("/api/calendar", calendarRoutes);
+//app.use("/api/priority", priorityRoutes);
 
 const PORT = process.env.PORT || 5000;
 
