@@ -9,7 +9,12 @@ const __dirname = path.dirname(__filename);
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react({ include: /\.(js|jsx|ts|tsx)$/ })],
+  esbuild: {
+    loader: "jsx",
+    include: /src\/.*\.js$/,
+    exclude: [],
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
