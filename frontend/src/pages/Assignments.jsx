@@ -1,0 +1,161 @@
+import { useState } from "react";
+import axios from "axios";
+
+export default function Assignments() {
+  const [assignments, setAssignments] = useState([]);
+  const [open, setOpen] = useState(false);
+
+  const [description, setDescription] = useState("");
+  const [aiData, setAiData] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const generateAI = async () => {
+    setLoading(true);
+    const res = await axios.post("/api/assignments/ai-breakdown", {
+      description,
+    });
+    setAiData(res.data);
+    setLoading(false);
+  };
+
+  const saveAssignment = async () => {
+    const payload = {
+      title: aiData.title,
+      course: "General",
+      description,
+      deadline: aiData.extractedDeadline || null,
+      subtasks: aiData.subtasks,
+    };
+
+    await axios.post("/api/assignments/save", payload);
+
+    setAssignments((prev) => [...prev, payload]);
+    setOpen(false);
+    setAiData(null);
+    setDescription("");
+  };
+
+  return (
+    <div className="p-8">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Assignments</h1>
+        <button
+          onClick={() => setOpen(true)}
+          className="bg-blue-600 text-white px-4 py-2 rounded"
+        >
+          + Add Assignment
+        </button>
+      </div>
+
+      {/* Assignment Cards */}
+      {assignments.length === 0 ? (
+        <p className="text-gray-500">No assignments yet.</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {assignments.map((a, i) => (
+            <div key={i} className="p-4 border rounded-xl shadow">
+              <h3 className="font-semibold">{a.title}</h3>
+              <p className="text-sm text-gray-500">
+                Subtasks: {a.subtasks.length}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Dialog */}
+      {open && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
+          <div className="bg-white p-6 rounded-xl w-full max-w-2xl">
+            <h2 className="text-xl font-bold mb-4">New Assignment</h2>
+
+            <textarea
+              className="w-full p-3 border rounded mb-4"
+              rows="4"
+              placeholder="Enter assignment description..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+
+            <button
+              onClick={generateAI}
+              className="bg-purple-600 text-white px-4 py-2 rounded"
+            >
+              {loading ? "Analyzing..." : "AI Breakdown"}
+            </button>
+
+            {/* AI Output */}
+            {aiData && (
+              <div className="mt-4 space-y-3">
+                <input
+                  className="w-full p-2 border rounded"
+                  value={aiData.title}
+                  onChange={(e) =>
+                    setAiData({ ...aiData, title: e.target.value })
+                  }
+                />
+
+                <p className="text-sm">
+                  <b>Complexity:</b> {aiData.complexity}
+                </p>
+                <p className="text-sm">
+                  <b>Realistic Deadline:</b> {aiData.realisticDeadline}
+                </p>
+
+                {/* Subtasks */}
+                {aiData.subtasks.map((task, idx) => (
+                  <div key={idx} className="flex gap-2">
+                    <input
+                      className="flex-1 p-2 border rounded"
+                      value={task.title}
+                      onChange={(e) => {
+                        const updated = [...aiData.subtasks];
+                        updated[idx].title = e.target.value;
+                        setAiData({ ...aiData, subtasks: updated });
+                      }}
+                    />
+                    <input
+                      type="number"
+                      className="w-24 p-2 border rounded"
+                      value={task.estimatedHours}
+                      onChange={(e) => {
+                        const updated = [...aiData.subtasks];
+                        updated[idx].estimatedHours = e.target.value;
+                        setAiData({ ...aiData, subtasks: updated });
+                      }}
+                    />
+                    <button
+                      onClick={() => {
+                        const updated = aiData.subtasks.filter(
+                          (_, i) => i !== idx,
+                        );
+                        setAiData({ ...aiData, subtasks: updated });
+                      }}
+                      className="text-red-500"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex justify-end gap-3 mt-6">
+              <button onClick={() => setOpen(false)}>Cancel</button>
+              {aiData && (
+                <button
+                  onClick={saveAssignment}
+                  className="bg-green-600 text-white px-4 py-2 rounded"
+                >
+                  Save Assignment
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

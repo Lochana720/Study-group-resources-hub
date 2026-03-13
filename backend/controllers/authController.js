@@ -1,74 +1,63 @@
-const jwt = require("jsonwebtoken");
-const bcrypt = require("bcryptjs");
-const User = require("../models/User");
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
+import User from "../models/User.js";
 
-// Generate JWT
+const TOKEN_EXPIRE_SECONDS = 60 * 60 * 24; // 1 day
+
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
-};
-
-// @desc    Register new user
-// @route   POST /api/auth/register
-const registerUser = async (req, res) => {
-  const { name, email, password } = req.body;
-
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: "Please add all fields" });
-  }
-
-  // Check if user exists
-  const userExists = await User.findOne({ email });
-  if (userExists) {
-    return res.status(400).json({ message: "User already exists" });
-  }
-
-  // Hash password
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(password, salt);
-
-  // Create user
-  const user = await User.create({
-    name,
-    email,
-    password: hashedPassword,
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
+    expiresIn: TOKEN_EXPIRE_SECONDS,
   });
+};
 
-  if (user) {
+// REGISTER
+export const register = async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password)
+      return res.status(400).json({ message: "All fields required" });
+
+    const exists = await User.findOne({ email });
+    if (exists) return res.status(400).json({ message: "User already exists" });
+
+    const hashed = await bcrypt.hash(password, 10);
+
+    const user = await User.create({
+      name,
+      email,
+      password: hashed,
+    });
+
+    const token = generateToken(user._id);
+
     res.status(201).json({
-      _id: user.id,
-      name: user.name,
-      email: user.email,
-      token: generateToken(user._id),
+      user: { id: user._id, name: user.name, email: user.email },
+      token,
+      expiresIn: TOKEN_EXPIRE_SECONDS,
     });
-  } else {
-    res.status(400).json({ message: "Invalid user data" });
+  } catch {
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-// @desc    Authenticate a user
-// @route   POST /api/auth/login
-const loginUser = async (req, res) => {
-  const { email, password } = req.body;
+// LOGIN
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
 
-  // Check for user email
-  const user = await User.findOne({ email });
+    const user = await User.findOne({ email });
+    if (!user || !(await bcrypt.compare(password, user.password)))
+      return res.status(401).json({ message: "Invalid credentials" });
 
-  if (user && (await bcrypt.compare(password, user.password))) {
+    const token = generateToken(user._id);
+
     res.json({
-      _id: user.id,
-      name: user.name,
-      email: user.email,
-      token: generateToken(user._id),
+      user: { id: user._id, name: user.name, email: user.email },
+      token,
+      expiresIn: TOKEN_EXPIRE_SECONDS,
     });
-  } else {
-    res.status(400).json({ message: "Invalid credentials" });
+  } catch {
+    res.status(500).json({ message: "Server error" });
   }
 };
-
-// @desc    Get user data
-// @route   GET /api/auth/me
-const getMe = async (req, res) => {
-  res.status(200).json(req.user);
-};
-
-module.exports = { registerUser, loginUser, getMe };
