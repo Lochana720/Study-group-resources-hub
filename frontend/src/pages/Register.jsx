@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import api from "@/utils/axiosInstance";
+import api from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
 
 import { Button } from "@/components/ui/button";
@@ -82,15 +82,15 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSignup = async (e) => {
     e.preventDefault();
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      setError("Password must be at least 8 characters long, include an uppercase letter, a lowercase letter, a number, and a special character.");
       return;
     }
 
@@ -129,6 +129,16 @@ export default function RegisterPage() {
         <div className="absolute left-0 top-1/3 h-64 w-64 rounded-full bg-primary/10 blur-[80px]" />
       </div>
 
+      {/* Grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.03]"
+        style={{
+          backgroundImage:
+            "linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)",
+          backgroundSize: "40px 40px",
+        }}
+      />
+
       {/* Logo */}
       <Link to="/" className="relative mb-10 flex items-center gap-3 group">
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30">
@@ -157,35 +167,51 @@ export default function RegisterPage() {
             {/* Name */}
             <div className="space-y-1.5">
               <Label>Full name</Label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={name}
+                  placeholder="John Doe"
+                  onChange={(e) => setName(e.target.value)}
+                  className="h-12 rounded-xl pl-10"
+                  required
+                />
+              </div>
             </div>
 
             {/* Email */}
             <div className="space-y-1.5">
               <Label>Email address</Label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="email"
+                  value={email}
+                  placeholder="name@example.com"
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-12 rounded-xl pl-10"
+                  required
+                />
+              </div>
             </div>
 
             {/* Password */}
             <div className="space-y-1.5">
               <Label>Password</Label>
-              <Input
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="password"
+                  value={password}
+                  placeholder="Create a strong password"
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-12 rounded-xl pl-10 pr-11"
+                  required
+                />
+              </div>
               <StrengthBar password={password} />
             </div>
+
 
             <Button type="submit" disabled={loading} className="h-12 w-full">
               {loading ? (

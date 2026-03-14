@@ -15,6 +15,7 @@ import Calendar from "./pages/Calendar";
 import Assignments from "./pages/Assignments";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
+import AssignmentDetails from "./pages/AssignmentDetails";
 
 function App() {
   const { user, loading } = useAuth();
@@ -39,10 +40,16 @@ function App() {
         <Route element={user ? <DashboardLayout /> : <Navigate to="/login" />}>
           <Route path="/dashboard" element={<DashboardOverview />} />
           <Route path="/assignments" element={<Assignments />} />
+
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/priority" element={<PriorityTracking />} />
           <Route path="/groups" element={<Groups />} />
         </Route>
+
+        <Route
+          path="/assignments/:id"
+          element={user ? <AssignmentDetails /> : <Navigate to="/login" />}
+        />
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

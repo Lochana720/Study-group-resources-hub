@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import api from "@/utils/axiosInstance";
+import api from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
 
 import { Button } from "@/components/ui/button";
@@ -136,15 +136,24 @@ export default function LoginPage() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    const res = await api.post("/auth/login", { email, password });
+    setLoading(true);
+    setError("");
 
-    login({
-      user: res.data.user,
-      token: res.data.token,
-      expiresAt: Date.now() + res.data.expiresIn * 1000,
-    });
+    try {
+      const res = await api.post("/auth/login", { email, password });
 
-    navigate("/dashboard");
+      login({
+        user: res.data.user,
+        token: res.data.token,
+        expiresAt: Date.now() + res.data.expiresIn * 1000,
+      });
+
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.response?.data?.message || "Login failed. Please check your credentials.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -207,6 +216,7 @@ export default function LoginPage() {
                   <Input
                     id="email"
                     type="email"
+                    placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="h-12 rounded-xl pl-10"
@@ -232,6 +242,7 @@ export default function LoginPage() {
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-12 rounded-xl pl-10 pr-11"
