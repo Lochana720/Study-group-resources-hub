@@ -11,7 +11,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
-import Calendar from "./pages/Calendar";
+import Calendar from "./pages/Calendar/CalendarPage";
 import Assignments from "./pages/Assignments";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
