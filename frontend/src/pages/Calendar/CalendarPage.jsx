@@ -3,11 +3,19 @@ import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { useCalendarTasks } from '../../hooks/useCalendarTasks';
+import AddTaskModal from '../../components/Calendar/AddTaskModal';
 
 const localizer = momentLocalizer(moment);
 
 const CalendarPage = () => {
-  const { tasks, loading, error } = useCalendarTasks();
+  const { tasks, loading, error, refreshTasks } = useCalendarTasks();
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [selectedDate, setSelectedDate] = React.useState(null);
+
+  const handleSelectSlot = ({ start }) => {
+    setSelectedDate(start);
+    setIsModalOpen(true);
+  };
 
   const eventStyleGetter = (event) => {
     let backgroundColor = '#3b82f6'; // Default blue
@@ -53,8 +61,17 @@ const CalendarPage = () => {
           style={{ height: '100%' }}
           eventPropGetter={eventStyleGetter}
           views={['month', 'week', 'day']}
+          selectable
+          onSelectSlot={handleSelectSlot}
         />
       </div>
+
+      <AddTaskModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        selectedDate={selectedDate}
+        onRefresh={refreshTasks}
+      />
     </div>
   );
 };
