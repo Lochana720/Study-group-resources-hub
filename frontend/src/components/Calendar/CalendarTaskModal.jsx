@@ -1,34 +1,49 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Trash2 } from 'lucide-react';
 import moment from 'moment';
 import api from '../../utils/api';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 
-const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
+const CalendarTaskModal = ({ isOpen, onClose, selectedDate, task, onRefresh }) => {
   const [formData, setFormData] = useState({
     title: '',
-    subject: '',
+    subjectModule: '',
     date: '',
     startTime: '09:00',
     endTime: '10:00',
     estimatedHours: 1,
     priority: 'Medium',
-    status: 'To Do'
+    status: 'Pending'
   });
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (selectedDate) {
+    if (task) {
+      setFormData({
+        title: task.title || '',
+        subjectModule: task.subjectModule || '',
+        date: moment(task.date).format('YYYY-MM-DD'),
+        startTime: task.startTime || '09:00',
+        endTime: task.endTime || '10:00',
+        estimatedHours: task.estimatedHours || 1,
+        priority: task.priority || 'Medium',
+        status: task.status || 'Pending'
+      });
+    } else if (selectedDate) {
       setFormData(prev => ({
         ...prev,
-        date: moment(selectedDate).format('YYYY-MM-DD')
+        title: '',
+        subjectModule: '',
+        date: moment(selectedDate).format('YYYY-MM-DD'),
+        status: 'Pending'
       }));
     }
-  }, [selectedDate]);
+  }, [task, selectedDate, isOpen]);
 
   if (!isOpen) return null;
 
@@ -55,26 +70,38 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
 
     try {
       setLoading(true);
-      await api.post('/calendar', formData);
+      if (task) {
+        await api.put(`/calendar/${task._id}`, formData);
+      } else {
+        await api.post('/calendar', formData);
+      }
       onRefresh();
       onClose();
-      // Reset form
-      setFormData({
-        title: '',
-        subject: '',
-        date: moment(selectedDate).format('YYYY-MM-DD'),
-        startTime: '09:00',
-        endTime: '10:00',
-        estimatedHours: 1,
-        priority: 'Medium',
-        status: 'To Do'
-      });
     } catch (err) {
-      console.error('Error creating task:', err);
-      // Show workload validation error from backend if available
-      setError(err.response?.data?.message || err.message || 'Failed to create task');
+      console.error('Error saving task:', err);
+      setError(err.response?.data?.message || err.message || 'Failed to save task');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!task) return;
+    
+    if (!window.confirm('Are you sure you want to delete this task?')) {
+      return;
+    }
+
+    try {
+      setDeleting(true);
+      await api.delete(`/calendar/${task._id}`);
+      onRefresh();
+      onClose();
+    } catch (err) {
+      console.error('Error deleting task:', err);
+      setError(err.response?.data?.message || err.message || 'Failed to delete task');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -82,7 +109,9 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50/50">
-          <h2 className="text-xl font-bold text-slate-800">Add New Task</h2>
+          <h2 className="text-xl font-bold text-slate-800">
+            {task ? 'Edit Task' : 'Add New Task'}
+          </h2>
           <button 
             onClick={onClose}
             className="p-2 rounded-full hover:bg-slate-200 transition-colors text-slate-500"
@@ -111,12 +140,12 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="subject">Subject / Module</Label>
+            <Label htmlFor="subjectModule">Subject / Module</Label>
             <Input
-              id="subject"
-              name="subject"
+              id="subjectModule"
+              name="subjectModule"
               placeholder="e.g., CS101"
-              value={formData.subject}
+              value={formData.subjectModule}
               onChange={handleChange}
               required
             />
@@ -198,14 +227,26 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
                 onChange={handleChange}
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
               >
-                <option value="To Do">To Do</option>
+                <option value="Pending">Pending</option>
                 <option value="In Progress">In Progress</option>
-                <option value="Completed">Completed</option>
+                <option value="Done">Done</option>
               </select>
             </div>
           </div>
 
           <div className="pt-4 flex gap-3">
+            {task && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <Trash2 size={18} className="mr-2" />
+                {deleting ? '...' : 'Delete'}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -219,7 +260,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
               disabled={loading}
               className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
             >
-              {loading ? 'Adding...' : 'Add Task'}
+              {loading ? (task ? 'Saving...' : 'Adding...') : (task ? 'Save Changes' : 'Add Task')}
             </Button>
           </div>
         </form>
@@ -228,4 +269,4 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, onRefresh }) => {
   );
 };
 
-export default AddTaskModal;
+export default CalendarTaskModal;
