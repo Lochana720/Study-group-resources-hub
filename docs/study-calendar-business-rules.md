@@ -4,92 +4,71 @@
 Study Planning Calendar
 
 ## Date
-March 8, 2026
+March 19, 2026
 
 ## Purpose
-This document defines the UI-level business rules for the Study Planning Calendar feature.
-The rules apply to four required UIs:
-1. Calendar View
-2. Add Task Form
-3. Edit/Reschedule Task
-4. Workload Validation Screen
+This document defines the UI-level business rules for the Study Planning Calendar feature of the ITPM Project. It outlines access controls, validation logic, system behaviors, and security constraints across the four core modules of the application.
 
 ---
 
 ## 1) Calendar View — Business Rules
 
-| Rule ID | Business Rule | Condition / Trigger | System Response |
-|---|---|---|---|
-| CV-BR-01 | Calendar displays one full selected month in a 7-column grid (Sun–Sat). | User opens Calendar View or changes month. | Render all days for selected month with correct weekday alignment. |
-| CV-BR-02 | User can navigate month-by-month only. | User clicks Previous or Next month control. | Move calendar exactly one month backward/forward. |
-| CV-BR-03 | Today shortcut resets current view to current month and current day. | User clicks Today control. | Set viewed month to current month and selected date to today. |
-| CV-BR-04 | Selecting a day updates side panel details. | User clicks a date cell. | Set that date as selected and load all tasks assigned to that date. |
-| CV-BR-05 | Each date cell shows task count indicator when one or more tasks exist. | Daily task list length > 0. | Show numeric badge with total task count for that day. |
-| CV-BR-06 | Date cells must visually distinguish current day and selected day. | Render cycle. | Apply dedicated styles for today and selected state. |
-| CV-BR-07 | Side panel shows “No events for this day” when selected date has no tasks. | Selected date task list is empty. | Show empty state with Add Event entry action. |
-| CV-BR-08 | Task labels in day cells are truncated to prevent grid overflow. | Task title exceeds available width. | Display shortened title with no layout break. |
+| Category | Rule ID | Business Rule Description | System Response |
+| :--- | :--- | :--- | :--- |
+| **Access Control** | CV-AC-01 | Only authenticated users can access the calendar dashboard. | Redirect non-logged-in users to the /login screen. |
+| **Workflow** | CV-WF-01 | Selecting a date cell loads the task list for that specific day in the sidebar/modal. | Filter task array by selected date and update the UI display. |
+| **Capacity** | CV-CP-01 | Each day must display a Daily Workload Bar reflecting total scheduled hours. | Calculate sum(estimatedHours) per date and render the workload indicator. |
+| **Capacity** | CV-CP-02 | Workload bars must follow color coding: <4h Green, 4-7h Orange, 8h+ Red. | Dynamically apply CSS color classes based on calculated daily totals. |
+| **Data Consistency**| CV-DC-01 | Dragging a task to a new slot must update the underlying task date and time. | Trigger PUT /api/calendar/:id immediately upon event drop. |
+| **Notification** | CV-NT-01 | UI must show a loading spinner or status text during initial task fetch. | Display "Loading calendar..." while tasks state is null. |
+| **Security** | CV-SC-01 | Calendar must only load tasks associated with the current user's unique ID. | Backend query must include { userId: req.user._id } filter. |
 
 ---
 
 ## 2) Add Task Form — Business Rules
 
-| Rule ID | Business Rule | Condition / Trigger | System Response |
-|---|---|---|---|
-| AT-BR-01 | Task Title is mandatory. | User submits form with blank title. | Block submission and display inline error: “Task title is required.” |
-| AT-BR-02 | Due Date is mandatory and must be a valid calendar date. | Submit with missing/invalid date. | Block submission and show date validation error. |
-| AT-BR-03 | Task Type is mandatory (e.g., deadline/lab/meeting/exam). | Submit without type selected. | Block submission and prompt user to select task type. |
-| AT-BR-04 | If time field is provided, it must be valid in 12h/24h format supported by UI control. | Invalid time input detected. | Block submission and highlight time field. |
-| AT-BR-05 | Duplicate task prevention: same title + same date + same time is not allowed for same user. | New task matches existing task key fields. | Reject save and display duplicate task warning. |
-| AT-BR-06 | Default status for a newly created task is `Pending`. | Successful task creation. | Save task with initial status Pending. |
-| AT-BR-07 | Category color is auto-assigned from selected task type if user does not override. | Submit without manual color selection. | Apply default color mapping per task type. |
-| AT-BR-08 | On successful creation, task must immediately appear in selected date list and day badge count. | Save success. | Refresh in-memory/UI list and increment visual indicators. |
+| Category | Rule ID | Business Rule Description | System Response |
+| :--- | :--- | :--- | :--- |
+| **Validation** | AT-VA-01 | Task Title and Subject/Module are mandatory fields. | Block submission and display "Field is required" error messages. |
+| **Validation** | AT-VA-02 | End Time must strictly be later than Start Time. | Reject submission and show "End time must be after start time" error. |
+| **Validation** | AT-VA-03 | Estimated Hours must be a positive number greater than zero. | Validate numeric input range before allowing save. |
+| **Workflow** | AT-WF-01 | Default Status for new tasks is always "Pending". | Initialize the status field to 'Pending' in the database record. |
+| **Capacity** | AT-CP-01 | Backend must detect time slot conflicts if a new task overlaps an existing one. | Return a 400 Bad Request with "Time slot conflict detected" if overlaps occur. |
+| **Capacity** | AT-CP-02 | Total daily hours cannot exceed 8 hours for any single user. | Validate daily totals against capacity limit and return workload violation error. |
+| **Data Consistency**| AT-DC-01 | Duplicate prevention: Title + Date + StartTime must be unique for the user. | Prevent duplicate record creation and show "Duplicate task detected" alert. |
+| **Notification** | AT-NT-01 | On successful creation, the form must close and the calendar must refresh. | Call onRefresh() and onClose() handlers immediately after success response. |
 
 ---
 
-## 3) Edit/Reschedule Task — Business Rules
+## 3) Edit / Reschedule Task — Business Rules
 
-| Rule ID | Business Rule | Condition / Trigger | System Response |
-|---|---|---|---|
-| ER-BR-01 | Only existing tasks can be edited/rescheduled. | Task ID not found on open/edit action. | Show not-found error and cancel edit mode. |
-| ER-BR-02 | Original values must prefill edit form. | User opens Edit action. | Load current task title/date/time/type/status into fields. |
-| ER-BR-03 | Title/date/type validations from Add Task Form also apply on update. | User submits edit form. | Re-run required field and format validations before saving. |
-| ER-BR-04 | Rescheduling to a past date is blocked for incomplete tasks. | New date < current date and status not Completed. | Reject update and show “Cannot move incomplete task to past date.” |
-| ER-BR-05 | Completed tasks cannot be rescheduled unless status is reverted from Completed. | User tries to change date of completed task. | Block reschedule and request status change first. |
-| ER-BR-06 | If date changes, task must move between day groups correctly. | Save update where old date != new date. | Remove task from old date list and insert into new date list. |
-| ER-BR-07 | Audit metadata (`updatedAt`) must be refreshed after successful update. | Save success. | Persist update timestamp and refresh task card metadata. |
-| ER-BR-08 | User can cancel edit without mutating task data. | User clicks Cancel / closes modal. | Exit edit mode and keep original task unchanged. |
-
----
-
-## 4) Workload Validation Screen — Business Rules
-
-| Rule ID | Business Rule | Condition / Trigger | System Response |
-|---|---|---|---|
-| WV-BR-01 | Workload score is computed per task using urgency and impact. | Screen load or task data changes. | Recalculate score for each task and sort descending. |
-| WV-BR-02 | Higher urgency (fewer days left) increases priority score. | Days remaining decreases. | Increase computed score proportionally. |
-| WV-BR-03 | Higher assessment weight increases priority score. | Task weight/impact value increases. | Increase computed score proportionally. |
-| WV-BR-04 | Tasks are grouped into validation bands: Critical, High, Medium, Low. | Score computed. | Assign status band by configured threshold ranges. |
-| WV-BR-05 | A “Most Urgent” marker appears on top-ranked task only. | Sorted list generated. | Tag the first ranked task as most urgent. |
-| WV-BR-06 | Overload alert is raised when number of Critical tasks exceeds daily threshold. | Critical task count for same day > threshold. | Display overload warning with recommendation to reschedule. |
-| WV-BR-07 | Workload visualizations (e.g., burndown/progress widgets) must use latest validated task set. | Any task add/edit/delete. | Trigger data refresh and re-render charts/widgets. |
-| WV-BR-08 | Filtering workload view must not alter source task data. | User applies filters. | Show filtered presentation only; keep original data unchanged. |
+| Category | Rule ID | Business Rule Description | System Response |
+| :--- | :--- | :--- | :--- |
+| **Access Control** | ER-AC-01 | Users can only open the Edit form for tasks they originally created. | Verify task.userId matches current authenticated userId. |
+| **Validation** | ER-VA-01 | All validation rules from the 'Add Task' form also apply to editing. | Mandatory fields, time logic, and hours range must still be satisfied. |
+| **Workflow** | ER-WF-01 | Tasks can move through states: Pending → In Progress → Done. | Update status field in the PUT payload and reflect on the calendar. |
+| **Capacity** | ER-CP-01 | Rescheduling (Drag/Edit) is subject to the same 8h daily limit check. | Recalculate daily total after move and reject if it exceeds threshold. |
+| **Data Consistency**| ER-DC-01 | Deleting a task must remove it from the calendar view and database. | Trigger DELETE /api/calendar/:id and update in-memory task state. |
+| **Notification** | ER-NT-01 | Deletion requires a final user confirmation prompt. | Trigger window.confirm() or custom alert before proceeding with removal. |
+| **Security** | ER-SC-01 | Edit/Delete API endpoints must verify JWT ownership per request. | Backend middleware must validate JWT and verify record ownership before mutating. |
 
 ---
 
-## Cross-UI Validation Notes
+## 4) Progress Indicator & Workload Analytics — Business Rules
 
-| Rule ID | Cross-UI Rule | System Response |
-|---|---|---|
-| XUI-BR-01 | Date/time should use local timezone consistently across all calendar and workload screens. | Render and validate dates/times in single timezone context. |
-| XUI-BR-02 | Any successful create/edit action must update all dependent UIs without requiring full page reload. | Sync Calendar View and Workload Validation widgets immediately. |
-| XUI-BR-03 | Validation messages must be clear, field-specific, and non-technical. | Show inline actionable messages near affected control. |
-| XUI-BR-04 | Unauthorized users cannot create/edit tasks. | Block action and redirect to login/session recovery flow. |
+| Category | Rule ID | Business Rule Description | System Response |
+| :--- | :--- | :--- | :--- |
+| **Capacity** | PW-CP-01 | The progress bar represents a 100% scale capped at 8 functional hours. | Width percentage = (hours / 8) * 100, capped at 100% visually. |
+| **Data Consistency**| PW-DC-01 | Workload bars must update in real-time as tasks are added/rescheduled. | Re-run useMemo calculation whenever the 'tasks' dependency array updates. |
+| **Workflow** | PW-WF-01 | High-workload days (>7h) should be prioritized for rescheduling alerts. | Color indicator turns Red to alert user of near-capacity or over-capacity. |
+| **Security** | PW-SC-01 | Workload statistics are never shared between different users. | Aggregate data only within the scope of the logged-in user's tasks. |
+| **Notification** | PW-NT-01 | System must display specific error messages for capacity violations. | Forward backend validation messages (e.g., "Daily limit exceeded") to the UI. |
 
 ---
 
 ## Approval / Sign-off
 
-- Prepared by: Study Planning Calendar Owner
-- Module: Study Planning Calendar
-- Revision: v1.0
-- Last Updated: March 8, 2026
+- **Prepared by**: Lead Developer / ITPM Team
+- **Module**: ITPM Project Progress 1
+- **Revision**: v1.1
+- **Last Updated**: March 19, 2026
