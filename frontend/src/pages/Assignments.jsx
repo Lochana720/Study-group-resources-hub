@@ -46,26 +46,57 @@ export default function Assignments() {
   };
 
   const saveAssignment = async () => {
+    // Validation
+    if (!aiData) {
+      alert("No AI data available. Generate breakdown first.");
+      return;
+    }
+
+    const missingFields = [];
+    if (!aiData.title) missingFields.push("title");
+    if (!aiData.course) missingFields.push("course");
+    if (!aiData.aiDescription) missingFields.push("aiDescription");
+    if (!aiData.totalEstimatedHours || aiData.totalEstimatedHours <= 0) missingFields.push("totalEstimatedHours");
+    if (!aiData.realisticDays || aiData.realisticDays <= 0) missingFields.push("realisticDays");
+    if (!aiData.subtasks || aiData.subtasks.length === 0) missingFields.push("subtasks");
+
+    if (missingFields.length > 0) {
+      alert(`Missing or invalid fields: ${missingFields.join(", ")}`);
+      console.error("Missing fields:", missingFields, "AI Data:", aiData);
+      return;
+    }
+
     const payload = {
       title: aiData.title,
       course: aiData.course,
       aiDescription: aiData.aiDescription,
       deadline: aiData.deadline ?? null,
-      totalEstimatedHours: aiData.totalEstimatedHours,
-      realisticDays: aiData.realisticDays,
-      subtasks: aiData.subtasks,
+      totalEstimatedHours: Number(aiData.totalEstimatedHours),
+      realisticDays: Number(aiData.realisticDays),
+      subtasks: aiData.subtasks.map((task) => ({
+        title: task.title || `Subtask`,
+        subDescription: task.subDescription || task.description || "",
+        estimatedHours: Number(task.estimatedHours) || 1,
+        difficultyLevel: task.difficultyLevel || "Medium",
+        completed: false,
+      })),
     };
+
+    console.log("Saving assignment payload:", payload);
 
     setLoading(true);
     try {
-      await api.post("/assignments/save", payload);
+      const response = await api.post("/assignments/save", payload);
+      console.log("Assignment saved successfully:", response.data);
       await fetchAssignments();
       setOpen(false);
       setAiData(null);
       setDescription("");
+      alert("Assignment saved successfully!");
     } catch (err) {
       console.error("Failed to save assignment", err);
-      alert("Failed to save assignment. Please check inputs or try again.");
+      const errorMsg = err.response?.data?.message || err.message || "Failed to save assignment";
+      alert(`Error: ${errorMsg}`);
     } finally {
       setLoading(false);
     }
