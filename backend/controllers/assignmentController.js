@@ -2,6 +2,13 @@ import mongoose from "mongoose";
 import Assignment from "../models/Assignment.js";
 import Subtask from "../models/Subtask.js";
 import { generateBreakdown } from "../services/groqService.js";
+import {
+  prioritizeSortAssignments,
+  getCriticalAssignments,
+  analyzeWorkload,
+  groupByPriorityBand,
+  calculateAveragePriority,
+} from "../services/priorityService.js";
 
 export const aiBreakdown = async (req, res) => {
   try {
@@ -29,7 +36,7 @@ export const aiBreakdown = async (req, res) => {
  */
 export const saveAssignment = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user._id;
     const {
       title,
       course,
@@ -40,17 +47,29 @@ export const saveAssignment = async (req, res) => {
       subtasks,
     } = req.body;
 
-    // 🔒 Basic validation
-    if (
-      !title ||
-      !course ||
-      !aiDescription ||
-      !totalEstimatedHours ||
-      !realisticDays ||
-      !subtasks?.length
-    ) {
+    // 🔒 Detailed validation with specific error messages
+    const errors = [];
+    
+    if (!title) errors.push("title is required");
+    if (!course) errors.push("course is required");
+    if (!aiDescription) errors.push("aiDescription is required");
+    if (!totalEstimatedHours || totalEstimatedHours <= 0) errors.push("totalEstimatedHours must be a positive number");
+    if (!realisticDays || realisticDays <= 0) errors.push("realisticDays must be a positive number");
+    if (!subtasks || !Array.isArray(subtasks) || subtasks.length === 0) errors.push("subtasks array is required with at least one task");
+
+    if (errors.length > 0) {
+      console.error("Validation errors:", errors, "Received body:", req.body);
       return res.status(400).json({
-        message: "Missing required fields",
+        message: "Missing or invalid required fields",
+        errors,
+        received: {
+          title: !!title,
+          course: !!course,
+          aiDescription: !!aiDescription,
+          totalEstimatedHours: totalEstimatedHours,
+          realisticDays: realisticDays,
+          subtasksLength: subtasks?.length || 0,
+        }
       });
     }
 
@@ -171,5 +190,122 @@ export const deleteAssignment = async (req, res) => {
   } catch (error) {
     console.error("Delete assignment error:", error);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+/**
+ * GET /api/assignments/priority/sorted
+ * Get all user assignments sorted by priority
+ */
+export const getAssignmentsSortedByPriority = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    
+    const assignments = await Assignment.find({ userId }).sort({ createdAt: -1 });
+    
+    if (!assignments.length) {
+      return res.json({
+        message: "No assignments found",
+        assignments: [],
+        summary: { total: 0, critical: 0, high: 0, average: 0 }
+      });
+    }
+    
+    const prioritized = prioritizeSortAssignments(assignments);
+    const critical = prioritized.filter(a => a.priorityBand === "Critical").length;
+    const high = prioritized.filter(a => a.priorityBand === "High").length;
+    
+    res.json({
+      assignments: prioritized,
+      summary: {
+        total: prioritized.length,
+        critical,
+        high,
+        average: Math.round(
+          prioritized.reduce((sum, a) => sum + a.priorityScore, 0) / prioritized.length
+        ),
+      }
+    });
+  } catch (error) {
+    console.error("Priority sort error:", error);
+    res.status(500).json({ message: "Failed to sort assignments" });
+  }
+};
+
+/**
+ * GET /api/assignments/priority/critical
+ * Get critical assignments due within next 7 days
+ */
+export const getCriticalTasksForUser = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const days = req.query.days || 7;
+    
+    const assignments = await Assignment.find({ userId });
+    const critical = getCriticalAssignments(assignments, parseInt(days));
+    
+    res.json({
+      critical,
+      count: critical.length,
+      message: critical.length > 0 
+        ? `${critical.length} critical task(s) requiring immediate attention`
+        : "No critical tasks"
+    });
+  } catch (error) {
+    console.error("Critical tasks error:", error);
+    res.status(500).json({ message: "Failed to fetch critical tasks" });
+  }
+};
+
+/**
+ * GET /api/assignments/priority/workload-analysis
+ * Analyze workload distribution by date
+ */
+export const getWorkloadAnalysis = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    
+    const assignments = await Assignment.find({ userId });
+    const workload = analyzeWorkload(assignments);
+    
+    const overloaded = workload.filter(day => day.criticalCount > 2);
+    
+    res.json({
+      workload,
+      overloadedDays: overloaded,
+      totalWorkload: workload.reduce((sum, day) => sum + day.totalHours, 0),
+      averageDailyHours: workload.length > 0 ? Math.round(
+        workload.reduce((sum, day) => sum + day.totalHours, 0) / workload.length
+      ) : 0
+    });
+  } catch (error) {
+    console.error("Workload analysis error:", error);
+    res.status(500).json({ message: "Failed to analyze workload" });
+  }
+};
+
+/**
+ * GET /api/assignments/priority/band
+ * Get assignments grouped by priority band
+ */
+export const getAssignmentsByPriorityBand = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    
+    const assignments = await Assignment.find({ userId });
+    const grouped = groupByPriorityBand(assignments);
+    
+    res.json({
+      ...grouped,
+      totals: {
+        critical: grouped.critical.length,
+        high: grouped.high.length,
+        medium: grouped.medium.length,
+        low: grouped.low.length,
+      }
+    });
+  } catch (error) {
+    console.error("Priority band error:", error);
+    res.status(500).json({ message: "Failed to group assignments" });
   }
 };
