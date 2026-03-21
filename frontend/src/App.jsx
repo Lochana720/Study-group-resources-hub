@@ -11,6 +11,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
+import ResetPassword from "./pages/ResetPassword";
 import Calendar from "./pages/Calendar/CalendarPage";
 import Assignments from "./pages/Assignments";
 import PriorityTracking from "./pages/PriorityTracking";
@@ -34,6 +35,10 @@ function App() {
         <Route
           path="/signup"
           element={!user ? <Register /> : <Navigate to="/dashboard" />}
+        />
+        <Route
+          path="/reset-password/:token"
+          element={!user ? <ResetPassword /> : <Navigate to="/dashboard" />}
         />
 
         {/* Protected */}

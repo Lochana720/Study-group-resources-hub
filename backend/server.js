@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import cors from "cors";
 import connectDB from "./config/db.js";
@@ -7,7 +8,6 @@ import assignmentRoutes from "./routes/assignmentRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
 //import priorityRoutes from "./routes/priorityRoutes.js";
 
-dotenv.config();
 // Connect to Database
 connectDB();
 
