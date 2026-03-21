@@ -88,9 +88,12 @@ export default function RegisterPage() {
   const handleSignup = async (e) => {
     e.preventDefault();
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+    const passwordRegex =
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
     if (!passwordRegex.test(password)) {
-      setError("Password must be at least 8 characters long, include an uppercase letter, a lowercase letter, a number, and a special character.");
+      setError(
+        "Password must be at least 8 characters long, include an uppercase letter, a lowercase letter, a number, and a special character.",
+      );
       return;
     }
 
@@ -211,7 +214,6 @@ export default function RegisterPage() {
               </div>
               <StrengthBar password={password} />
             </div>
-
 
             <Button type="submit" disabled={loading} className="h-12 w-full">
               {loading ? (
