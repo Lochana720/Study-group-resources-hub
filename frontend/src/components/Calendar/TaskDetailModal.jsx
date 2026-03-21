@@ -1,6 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
+import axios from 'axios';
+import { useAuth } from '../../context/AuthContext';
 
 const TaskDetailModal = ({ isOpen, onClose, event }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [error, setError] = useState(null);
+  const { token } = useAuth();
+
   if (!isOpen || !event) return null;
 
   const getPriorityColor = (priority) => {
@@ -21,11 +27,31 @@ const TaskDetailModal = ({ isOpen, onClose, event }) => {
     }
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this task?")) return;
+
+    setIsDeleting(true);
+    setError(null);
+
+    try {
+      await axios.delete(`http://localhost:5000/api/calendar/${event.id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      onClose(true); // Signal refresh
+    } catch (err) {
+      console.error('Error deleting task:', err);
+      setError(err.response?.data?.message || "Failed to delete task. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
       <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md transform transition-all relative">
         <button 
-          onClick={onClose} 
+          onClick={() => onClose(false)} 
           className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -34,6 +60,12 @@ const TaskDetailModal = ({ isOpen, onClose, event }) => {
         </button>
 
         <h2 className="text-2xl font-bold text-gray-900 pr-10 mb-6 border-b pb-4">{event.title}</h2>
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded border border-red-200">
+            {error}
+          </div>
+        )}
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
@@ -88,9 +120,11 @@ const TaskDetailModal = ({ isOpen, onClose, event }) => {
           </button>
           <button
             type="button"
-            className="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none transition-colors"
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="px-6 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none transition-colors disabled:bg-red-300"
           >
-            Delete
+            {isDeleting ? "Deleting..." : "Delete"}
           </button>
         </div>
       </div>
