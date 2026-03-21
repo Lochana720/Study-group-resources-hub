@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useAuth } from '../../context/AuthContext';
 
 const AddTaskModal = ({ isOpen, onClose }) => {
   const initialFormState = {
@@ -14,12 +16,18 @@ const AddTaskModal = ({ isOpen, onClose }) => {
 
   const [formData, setFormData] = useState(initialFormState);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState(null);
+  const [apiSuccess, setApiSuccess] = useState(null);
+  const { token } = useAuth();
 
   // Reset form when modal opens/closes
   useEffect(() => {
     if (isOpen) {
       setFormData(initialFormState);
       setErrors({});
+      setApiError(null);
+      setApiSuccess(null);
     }
   }, [isOpen]);
 
@@ -33,6 +41,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
     if (errors[name]) {
       setErrors({ ...errors, [name]: '' });
     }
+    if (apiError) setApiError(null);
   };
 
   const validateForm = () => {
@@ -98,12 +107,36 @@ const AddTaskModal = ({ isOpen, onClose }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validateForm()) {
-      console.log('Form submitted:', formData);
-      // Here you would typically call an API
-      onClose();
+    if (!validateForm()) return;
+
+    setIsSubmitting(true);
+    setApiError(null);
+
+    try {
+      const payload = {
+        ...formData,
+        subjectModule: formData.subject, // Map subject to subjectModule for backend
+        date: new Date(formData.date).toISOString()
+      };
+
+      await axios.post('http://localhost:5000/api/calendar', payload, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      setApiSuccess("Task added successfully");
+      
+      // Close modal after a short delay to show success message
+      setTimeout(() => {
+        onClose(true); // Signal refresh
+      }, 1500);
+
+    } catch (err) {
+      console.error('Error creating task:', err);
+      setApiError(err.response?.data?.message || "Failed to add task. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -119,6 +152,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
       status: 'Pending'
     });
     setErrors({});
+    setApiError(null);
   };
 
   const getInputClasses = (fieldName) => {
@@ -134,12 +168,27 @@ const AddTaskModal = ({ isOpen, onClose }) => {
       <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md transform transition-all max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-gray-800">Add New Task</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+          <button onClick={() => onClose(false)} className="text-gray-500 hover:text-gray-700">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
+
+        {apiSuccess && (
+          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded border border-green-200 flex items-center transition-all">
+            <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+            </svg>
+            {apiSuccess}
+          </div>
+        )}
+
+        {apiError && (
+          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded border border-red-200">
+            {apiError}
+          </div>
+        )}
 
         <div className="mb-6">
           <button 
@@ -274,16 +323,18 @@ const AddTaskModal = ({ isOpen, onClose }) => {
           <div className="flex justify-end space-x-3 mt-8">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => onClose(false)}
               className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none"
+              disabled={isSubmitting}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none"
+              className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-300"
+              disabled={isSubmitting}
             >
-              Add Task
+              {isSubmitting ? "Adding..." : "Add Task"}
             </button>
           </div>
         </form>

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
+import axios from 'axios';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import AddTaskModal from '../../components/Calendar/AddTaskModal';
 import TaskDetailModal from '../../components/Calendar/TaskDetailModal';
 import DailyWorkloadBar from '../../components/Calendar/DailyWorkloadBar';
+import { useAuth } from '../../context/AuthContext';
 
 const localizer = momentLocalizer(moment);
 
@@ -12,30 +14,65 @@ const CalendarPage = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const { token } = useAuth();
 
-  // Dummy events
-  const events = [
-    {
-      title: 'High Priority Task',
-      start: new Date(new Date().setHours(10, 0)),
-      end: new Date(new Date().setHours(12, 0)),
-      priority: 'High',
-      subject: 'Math',
-      estimatedHours: 2,
-      status: 'Pending'
-    },
-    {
-      title: 'Medium Priority Task',
-      start: moment().add(1, 'days').set({ hour: 14, minute: 0 }).toDate(),
-      end: moment().add(1, 'days').set({ hour: 16, minute: 0 }).toDate(),
-      priority: 'Medium',
-      subject: 'Science',
-      estimatedHours: 2,
-      status: 'In Progress'
+  // Controlled component state for navigation and view
+  const [date, setDate] = useState(new Date());
+  const [view, setView] = useState('month');
+  const [selectedDay, setSelectedDay] = useState(null);
+
+  const fetchTasks = useCallback(async () => {
+    try {
+      setLoading(true);
+      if (!token) return;
+      const response = await axios.get('http://localhost:5000/api/calendar', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      const transformedEvents = response.data.map(task => {
+        const date = new Date(task.date);
+        const [startH, startM] = task.startTime.split(':');
+        const [endH, endM] = task.endTime.split(':');
+        
+        const startTime = new Date(date);
+        startTime.setHours(parseInt(startH), parseInt(startM));
+        
+        const endTime = new Date(date);
+        endTime.setHours(parseInt(endH), parseInt(endM));
+        
+        return {
+          id: task._id,
+          title: task.title,
+          start: startTime,
+          end: endTime,
+          priority: task.priority,
+          subject: task.subjectModule,
+          estimatedHours: task.estimatedHours,
+          status: task.status,
+          description: task.description
+        };
+      });
+      
+      setEvents(transformedEvents);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching tasks:', err);
+      setError('Failed to load tasks. Please try again.');
+    } finally {
+      setLoading(false);
     }
-  ];
+  }, [token]);
 
-  const eventStyleGetter = (event) => {
+  useEffect(() => {
+    if (token) {
+      fetchTasks();
+    }
+  }, [token]);
+
+  const eventStyleGetter = useCallback((event) => {
     let backgroundColor = '#3174ad';
     if (event.priority === 'High') backgroundColor = 'red';
     else if (event.priority === 'Medium') backgroundColor = 'orange';
@@ -51,38 +88,64 @@ const CalendarPage = () => {
         display: 'block'
       }
     };
-  };
+  }, []);
+
+  const dayPropGetter = useCallback((dateValue) => {
+    if (selectedDay && moment(dateValue).isSame(selectedDay, 'day')) {
+      return {
+        style: {
+          backgroundColor: '#eff6ff', // Light blue background (blue-50)
+          border: '2px solid #3b82f6', // Bright blue border (blue-500)
+          transition: 'all 0.2s ease'
+        }
+      };
+    }
+    return {};
+  }, [selectedDay]);
 
   const handleSelectEvent = (event) => {
     setSelectedEvent(event);
     setIsDetailModalOpen(true);
   };
 
-  const handleSelectSlot = () => {
+  const handleSelectSlot = (slotInfo) => {
+    setSelectedDay(slotInfo.start);
+    setDate(slotInfo.start); // Sync current date view to clicked slot
     setIsAddModalOpen(true);
   };
 
+  const onNavigate = useCallback((newDate) => setDate(newDate), []);
+  const onViewChange = useCallback((newView) => setView(newView), []);
+
+  // Helper to calculate workload for a specific date
+  const getWorkloadForDate = useCallback((dateValue) => {
+    const formattedDate = moment(dateValue).format('YYYY-MM-DD');
+    return events
+      .filter(event => moment(event.start).format('YYYY-MM-DD') === formattedDate)
+      .reduce((total, event) => total + (event.estimatedHours || 0), 0);
+  }, [events]);
+
   // Custom components for RBC to show workload bar
-  const components = {
+  const components = useMemo(() => ({
     month: {
-      dateHeader: ({ label }) => (
+      dateHeader: ({ label, date: dayDate }) => (
         <div className="flex flex-col w-full p-1">
           <span className="text-right text-xs font-semibold text-gray-500">{label}</span>
-          <DailyWorkloadBar totalHours={2} />
+          <DailyWorkloadBar totalHours={getWorkloadForDate(dayDate)} />
         </div>
       )
     },
     week: {
-      header: ({ label }) => (
+      header: ({ label, date: dayDate }) => (
         <div className="flex flex-col items-center py-2">
           <span className="font-bold text-gray-700">{label}</span>
           <div className="w-16">
-            <DailyWorkloadBar totalHours={2} />
+            <DailyWorkloadBar totalHours={getWorkloadForDate(dayDate)} />
           </div>
         </div>
       )
     }
-  };
+  }), [getWorkloadForDate]);
 
   return (
     <div className="p-6 h-full bg-white">
@@ -95,8 +158,19 @@ const CalendarPage = () => {
           Add Task
         </button>
       </div>
+
+      {error && (
+        <div className="mb-4 p-3 bg-red-100 text-red-700 rounded border border-red-200">
+          {error}
+        </div>
+      )}
       
-      <div className="h-[700px] border rounded-lg p-4 shadow-sm">
+      <div className="h-[700px] border rounded-lg p-4 shadow-sm relative">
+        {loading && (
+          <div className="absolute inset-0 bg-white bg-opacity-50 z-10 flex items-center justify-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          </div>
+        )}
         <Calendar
           localizer={localizer}
           events={events}
@@ -104,23 +178,33 @@ const CalendarPage = () => {
           endAccessor="end"
           style={{ height: '100%' }}
           eventPropGetter={eventStyleGetter}
+          dayPropGetter={dayPropGetter}
           onSelectEvent={handleSelectEvent}
           onSelectSlot={handleSelectSlot}
           selectable
           views={['month', 'week', 'day']}
-          defaultView="month"
+          date={date}
+          view={view}
+          onNavigate={onNavigate}
+          onViewChange={onViewChange}
           components={components}
         />
       </div>
 
       <AddTaskModal 
         isOpen={isAddModalOpen} 
-        onClose={() => setIsAddModalOpen(false)} 
+        onClose={(refresh) => {
+          setIsAddModalOpen(false);
+          if (refresh === true) fetchTasks();
+        }} 
       />
       
       <TaskDetailModal 
         isOpen={isDetailModalOpen} 
-        onClose={() => setIsDetailModalOpen(false)} 
+        onClose={(refresh) => {
+          setIsDetailModalOpen(false);
+          if (refresh === true) fetchTasks();
+        }} 
         event={selectedEvent}
       />
     </div>
