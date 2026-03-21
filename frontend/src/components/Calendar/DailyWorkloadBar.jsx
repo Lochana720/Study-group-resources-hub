@@ -1,8 +1,14 @@
 import React from 'react';
 
-const DailyWorkloadBar = ({ totalHours = 2 }) => {
+const DailyWorkloadBar = ({ totalHours = 0 }) => {
   const maxHours = 8;
   const percentage = Math.min((totalHours / maxHours) * 100, 100);
+
+  const getBarColor = () => {
+    if (totalHours < 4) return 'bg-green-500';
+    if (totalHours < 8) return 'bg-orange-500';
+    return 'bg-red-500';
+  };
 
   return (
     <div className="w-full mt-1">
@@ -11,7 +17,7 @@ const DailyWorkloadBar = ({ totalHours = 2 }) => {
       </div>
       <div className="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
         <div 
-          className="bg-green-500 h-full rounded-full transition-all duration-500"
+          className={`h-full rounded-full transition-all duration-500 ${getBarColor()}`}
           style={{ width: `${percentage}%` }}
         ></div>
       </div>
