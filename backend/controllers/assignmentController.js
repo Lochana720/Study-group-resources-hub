@@ -1,0 +1,258 @@
+import mongoose from "mongoose";
+import Assignment from "../models/Assignment.js";
+import Subtask from "../models/Subtask.js";
+import { generateBreakdown } from "../services/groqService.js";
+
+export const aiBreakdown = async (req, res) => {
+  try {
+    const { description } = req.body;
+
+    if (!description) {
+      return res.status(400).json({ message: "Description is required" });
+    }
+
+    const aiData = await generateBreakdown(description);
+
+    res.json(aiData);
+  } catch (error) {
+    console.error("AI Breakdown Error:", error.message);
+    res.status(500).json({
+      message: "AI Breakdown Failed",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/assignments/save
+ * Save assignment with subtasks
+ */
+export const saveAssignment = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const {
+      title,
+      course,
+      aiDescription,
+      deadline,
+      totalEstimatedHours,
+      realisticDays,
+      subtasks,
+    } = req.body;
+
+    // 🔒 Basic validation
+    if (
+      !title ||
+      !course ||
+      !aiDescription ||
+      !totalEstimatedHours ||
+      !realisticDays ||
+      !subtasks?.length
+    ) {
+      return res.status(400).json({
+        message: "Missing required fields",
+      });
+    }
+
+    // 1️⃣ Create Assignment
+    const assignment = await Assignment.create({
+      userId,
+      title,
+      course,
+      aiDescription,
+      deadline,
+      totalEstimatedHours,
+      realisticDays,
+    });
+
+    // 2️⃣ Create Subtasks linked to assignment
+    const subtaskDocs = await Subtask.insertMany(
+      subtasks.map((task) => ({
+        userId,
+        assignmentId: assignment._id,
+        title: task.title,
+        subDescription: task.subDescription || "",
+        estimatedHours: task.estimatedHours || 1,
+        difficultyLevel: task.difficultyLevel || "Medium",
+        completed: task.completed || false,
+      })),
+    );
+
+    // 3️⃣ Attach subtasks to assignment
+    assignment.subtasks = subtaskDocs.map((t) => t._id);
+    await assignment.save();
+
+    return res.status(201).json({
+      message: "Assignment saved successfully",
+      assignment,
+    });
+  } catch (error) {
+    console.error("Save Assignment Error:", error);
+    res.status(500).json({
+      message: "Failed to save assignment",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * GET /api/assignments
+ * Fetch all assignments with subtasks
+ */
+export const getAssignments = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const assignments = await Assignment.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+      {
+        $lookup: {
+          from: "subtasks",
+          localField: "_id",
+          foreignField: "assignmentId",
+          as: "subtasks",
+        },
+      },
+      {
+        $project: {
+          title: 1,
+          course: 1,
+          deadline: 1,
+          createdAt: 1,
+          subtaskCount: { $size: "$subtasks" },
+          completed: {
+            $size: {
+              $filter: {
+                input: "$subtasks",
+                as: "sub",
+                cond: { $eq: ["$$sub.completed", true] }
+              }
+            }
+          }
+        },
+      },
+      { $sort: { createdAt: -1 } },
+    ]);
+
+    res.json(assignments);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch assignments" });
+  }
+};
+
+// GET /api/assignments/:id
+export const getAssignmentById = async (req, res) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    const subtasks = await Subtask.find({
+      assignmentId: assignment._id,
+    });
+
+    res.json({ assignment, subtasks });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to load assignment" });
+  }
+};
+
+// DELETE /api/assignments/:id
+export const deleteAssignment = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // 1. Check assignment exists
+    const assignment = await Assignment.findById(id);
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    // 2. Delete all related subtasks
+    await Subtask.deleteMany({ assignmentId: id });
+
+    // 3. Delete assignment
+    await Assignment.findByIdAndDelete(id);
+
+    res.json({ message: "Assignment and subtasks deleted successfully" });
+  } catch (error) {
+    console.error("Delete assignment error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// PUT /api/assignments/:id
+export const updateAssignment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, course, deadline, subtasks, aiDescription, totalEstimatedHours, realisticDays } = req.body;
+
+    const assignment = await Assignment.findById(id);
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+
+    // 1. Update Assignment fields
+    if (title) assignment.title = title;
+    if (course) assignment.course = course;
+    if (deadline !== undefined) assignment.deadline = deadline;
+    if (aiDescription !== undefined) assignment.aiDescription = aiDescription;
+    if (totalEstimatedHours !== undefined) assignment.totalEstimatedHours = totalEstimatedHours;
+    if (realisticDays !== undefined) assignment.realisticDays = realisticDays;
+
+    // 2. Process subtasks (if provided)
+    if (subtasks && Array.isArray(subtasks)) {
+      const incomingSubtaskIds = subtasks.filter(s => s._id).map(s => s._id.toString());
+      
+      // Delete subtasks that are missing from the incoming array
+      await Subtask.deleteMany({
+        assignmentId: id,
+        _id: { $nin: incomingSubtaskIds }
+      });
+
+      const updatedSubtaskIds = [];
+
+      for (const task of subtasks) {
+        if (task._id) {
+          // Update existing subtask
+          const existingSubtask = await Subtask.findById(task._id);
+          if (existingSubtask) {
+            existingSubtask.title = task.title;
+            existingSubtask.subDescription = task.subDescription || "";
+            existingSubtask.estimatedHours = task.estimatedHours || 1;
+            existingSubtask.completed = task.completed || false;
+            await existingSubtask.save();
+            updatedSubtaskIds.push(existingSubtask._id);
+          }
+        } else {
+          // Create new subtask
+          const newSubtask = await Subtask.create({
+            userId: req.user.id,
+            assignmentId: id,
+            title: task.title,
+            subDescription: task.subDescription || "",
+            estimatedHours: task.estimatedHours || 1,
+            difficultyLevel: task.difficultyLevel || "Medium",
+            completed: task.completed || false,
+          });
+          updatedSubtaskIds.push(newSubtask._id);
+        }
+      }
+
+      // Update assignment's subtasks reference array
+      assignment.subtasks = updatedSubtaskIds;
+    }
+
+    await assignment.save();
+
+    res.json({
+      message: "Assignment updated successfully",
+      assignment
+    });
+  } catch (error) {
+    console.error("Update assignment error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};

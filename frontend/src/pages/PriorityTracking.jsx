@@ -24,7 +24,7 @@ const PriorityTracking = () => {
     const fetchPriorityData = async () => {
       try {
         setLoading(true);
-        
+
         // Check if authenticated
         const authData = localStorage.getItem("auth");
         if (!authData) {
@@ -32,19 +32,18 @@ const PriorityTracking = () => {
         }
 
         // Fetch sorted assignments using api instance (already has token)
-        const response = await api.get("/assignments/priority/sorted");
-        
+        const response = await api.get("/priority/sorted");
+
         setTasks(response.data.assignments || []);
         setSummary(response.data.summary || {});
-        
+
         // Fetch workload analysis
         try {
-          const workloadResponse = await api.get("/assignments/priority/workload-analysis");
+          const workloadResponse = await api.get("/priority/workload-analysis");
           setWorkload(workloadResponse.data.workload || []);
         } catch (workloadErr) {
           console.warn("Could not fetch workload:", workloadErr.message);
         }
-        
       } catch (err) {
         console.error("Error fetching priority data:", err);
         setError(err.message || "Failed to load assignments");
@@ -58,11 +57,13 @@ const PriorityTracking = () => {
 
   const visibleTasks = useMemo(() => {
     if (activeFilter === "All") return tasks;
-    return tasks.filter(task => task.priorityBand === activeFilter);
+    return tasks.filter((task) => task.priorityBand === activeFilter);
   }, [tasks, activeFilter]);
 
   const overloadDays = useMemo(() => {
-    return workload.filter(day => day.criticalCount > CRITICAL_DAILY_THRESHOLD);
+    return workload.filter(
+      (day) => day.criticalCount > CRITICAL_DAILY_THRESHOLD,
+    );
   }, [workload]);
 
   const filterOptions = ["All", "Critical", "High", "Medium", "Low"];
@@ -94,15 +95,17 @@ const PriorityTracking = () => {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      
       {/* --- LEFT: SMART PRIORITY LIST --- */}
       <div className="lg:col-span-2 space-y-6">
         <div className="flex justify-between items-center">
           <div>
             <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-              Smart Priority <Flame className="text-orange-500 fill-orange-500" />
+              Smart Priority{" "}
+              <Flame className="text-orange-500 fill-orange-500" />
             </h1>
-            <p className="text-gray-500">Tasks automatically sorted by urgency and impact.</p>
+            <p className="text-gray-500">
+              Tasks automatically sorted by urgency and impact.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Filter size={16} className="text-gray-400" />
@@ -126,7 +129,9 @@ const PriorityTracking = () => {
               <AlertCircle size={16} /> Workload overload warning
             </div>
             <p className="mt-1">
-              Critical tasks exceed the daily threshold on {overloadDays[0].date} ({overloadDays[0].criticalCount} tasks). Consider rescheduling.
+              Critical tasks exceed the daily threshold on{" "}
+              {overloadDays[0].date} ({overloadDays[0].criticalCount} tasks).
+              Consider rescheduling.
             </p>
           </div>
         )}
@@ -145,65 +150,86 @@ const PriorityTracking = () => {
             visibleTasks.map((task, index) => {
               const deadlineDate = new Date(task.deadline).toLocaleDateString();
               return (
-                <div key={task._id} className="grid grid-cols-12 gap-4 p-4 border-b border-gray-100 items-center hover:bg-gray-50 transition group">
-                  
+                <div
+                  key={task._id}
+                  className="grid grid-cols-12 gap-4 p-4 border-b border-gray-100 items-center hover:bg-gray-50 transition group"
+                >
                   {/* Score Badge */}
                   <div className="col-span-1 flex justify-center">
-                    <div className={`
+                    <div
+                      className={`
                       w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm
                       ${index === 0 ? "bg-red-100 text-red-600" : "bg-gray-100 text-gray-600"}
-                    `}>
+                    `}
+                    >
                       {task.priorityScore}
                     </div>
                   </div>
 
                   {/* Task Details */}
                   <div className="col-span-6">
-                    <h3 className="font-semibold text-gray-800">{task.title}</h3>
+                    <h3 className="font-semibold text-gray-800">
+                      {task.title}
+                    </h3>
                     {index === 0 && (
                       <span className="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded flex items-center gap-1 w-fit mt-1">
                         <AlertCircle size={10} /> Most Urgent
                       </span>
                     )}
-                    <p className="text-xs text-gray-500 mt-1">
-                      {task.course}
-                    </p>
+                    <p className="text-xs text-gray-500 mt-1">{task.course}</p>
                   </div>
 
                   {/* Due Date */}
                   <div className="col-span-3 text-sm text-gray-500 flex items-center gap-2">
-                    <Clock size={14} className={task.daysRemaining <= 2 ? "text-red-500" : "text-gray-400"} />
-                    <span className={task.daysRemaining <= 2 ? "font-bold text-red-500" : ""}>
+                    <Clock
+                      size={14}
+                      className={
+                        task.daysRemaining <= 2
+                          ? "text-red-500"
+                          : "text-gray-400"
+                      }
+                    />
+                    <span
+                      className={
+                        task.daysRemaining <= 2 ? "font-bold text-red-500" : ""
+                      }
+                    >
                       {task.daysRemaining} Days left
                     </span>
                   </div>
 
                   {/* Hours */}
                   <div className="col-span-2 flex justify-center">
-                    <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-                      task.totalEstimatedHours > 10 ? "bg-purple-100 text-purple-700" : "bg-blue-50 text-blue-600"
-                    }`}>
+                    <span
+                      className={`text-xs font-bold px-2 py-1 rounded-full ${
+                        task.totalEstimatedHours > 10
+                          ? "bg-purple-100 text-purple-700"
+                          : "bg-blue-50 text-blue-600"
+                      }`}
+                    >
                       {task.totalEstimatedHours}h
                     </span>
                   </div>
-
                 </div>
               );
             })
           ) : (
-            <div className="p-6 text-sm text-gray-500">No tasks found for selected filter.</div>
+            <div className="p-6 text-sm text-gray-500">
+              No tasks found for selected filter.
+            </div>
           )}
         </div>
       </div>
 
       {/* --- RIGHT: ANALYTICS & BURNDOWN --- */}
       <div className="space-y-6">
-        
         {/* Stats Card */}
         <div className="bg-indigo-600 p-6 rounded-2xl text-white shadow-lg shadow-indigo-200">
           <div className="flex justify-between items-start mb-4">
             <div>
-              <p className="text-indigo-200 text-sm font-medium">Average Priority</p>
+              <p className="text-indigo-200 text-sm font-medium">
+                Average Priority
+              </p>
               <h3 className="text-3xl font-bold">{summary.average || 0} pts</h3>
             </div>
             <div className="bg-white/20 p-2 rounded-lg">
@@ -219,18 +245,24 @@ const PriorityTracking = () => {
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
           <h3 className="font-bold text-gray-800 mb-2">7-Day Workload</h3>
           <p className="text-xs text-gray-500 mb-6">Hours per day</p>
-          
+
           <div className="space-y-3">
             {workload.slice(0, 7).map((day, idx) => (
               <div key={idx} className="flex items-center gap-3">
-                <span className="text-xs font-semibold text-gray-600 w-20">{day.date}</span>
+                <span className="text-xs font-semibold text-gray-600 w-20">
+                  {day.date}
+                </span>
                 <div className="flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
-                  <div 
+                  <div
                     className="bg-indigo-500 h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(100, (day.totalHours / 8) * 100)}%` }}
+                    style={{
+                      width: `${Math.min(100, (day.totalHours / 8) * 100)}%`,
+                    }}
                   />
                 </div>
-                <span className="text-xs text-gray-600 font-semibold w-10 text-right">{day.totalHours}h</span>
+                <span className="text-xs text-gray-600 font-semibold w-10 text-right">
+                  {day.totalHours}h
+                </span>
               </div>
             ))}
           </div>
@@ -239,18 +271,26 @@ const PriorityTracking = () => {
             <div className="grid grid-cols-2 gap-4 text-center">
               <div>
                 <p className="text-xs text-gray-500">Total</p>
-                <p className="font-bold text-indigo-600">{workload.reduce((sum, d) => sum + d.totalHours, 0)}h</p>
+                <p className="font-bold text-indigo-600">
+                  {workload.reduce((sum, d) => sum + d.totalHours, 0)}h
+                </p>
               </div>
               <div>
                 <p className="text-xs text-gray-500">Avg/Day</p>
-                <p className="font-bold text-indigo-600">{workload.length > 0 ? Math.round(workload.reduce((sum, d) => sum + d.totalHours, 0) / workload.length) : 0}h</p>
+                <p className="font-bold text-indigo-600">
+                  {workload.length > 0
+                    ? Math.round(
+                        workload.reduce((sum, d) => sum + d.totalHours, 0) /
+                          workload.length,
+                      )
+                    : 0}
+                  h
+                </p>
               </div>
             </div>
           </div>
         </div>
-
       </div>
-
     </div>
   );
 };

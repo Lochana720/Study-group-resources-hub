@@ -9,7 +9,7 @@ import {
   getCriticalTasksForUser,
   getWorkloadAnalysis,
   getAssignmentsByPriorityBand,
-} from "../controllers/assignmentController.js";
+} from "../controllers/priorityController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -21,9 +21,9 @@ router.get("/:id", protect, getAssignmentById);
 router.delete("/:id", protect, deleteAssignment);
 
 // Priority routes
-router.get("/priority/sorted", protect, getAssignmentsSortedByPriority);
-router.get("/priority/critical", protect, getCriticalTasksForUser);
-router.get("/priority/workload-analysis", protect, getWorkloadAnalysis);
-router.get("/priority/band", protect, getAssignmentsByPriorityBand);
+router.get("/sorted", protect, getAssignmentsSortedByPriority);
+router.get("/critical", protect, getCriticalTasksForUser);
+router.get("/workload-analysis", protect, getWorkloadAnalysis);
+router.get("/band", protect, getAssignmentsByPriorityBand);
 
 export default router;
