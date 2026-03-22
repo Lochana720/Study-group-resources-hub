@@ -5,8 +5,9 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import assignmentRoutes from "./routes/assignmentRoutes.js";
+import subtaskRoutes from "./routes/subtaskRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
-//import priorityRoutes from "./routes/priorityRoutes.js";
+import priorityRoutes from "./routes/priorityRoutes.js";
 
 // Connect to Database
 connectDB();
@@ -20,8 +21,9 @@ app.use(cors());
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/assignments", assignmentRoutes);
+app.use("/api/subtasks", subtaskRoutes);
 app.use("/api/calendar", calendarRoutes);
-//app.use("/api/priority", priorityRoutes);
+app.use("/api/priority", priorityRoutes);
 
 const PORT = process.env.PORT || 5000;
 
