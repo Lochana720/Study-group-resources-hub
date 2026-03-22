@@ -13,10 +13,12 @@ import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
 import ResetPassword from "./pages/ResetPassword";
 import Calendar from "./pages/Calendar/CalendarPage";
-import Assignments from "./pages/Assignments";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
-import AssignmentDetails from "./pages/AssignmentDetails";
+
+import Assignments from "./pages/assignments/Assignments";
+import AssignmentDetails from "./pages/assignments/AssignmentDetails";
+import EditAssignment from "./pages/assignments/EditAssignment";
 
 function App() {
   const { user, loading } = useAuth();
@@ -54,6 +56,10 @@ function App() {
         <Route
           path="/assignments/:id"
           element={user ? <AssignmentDetails /> : <Navigate to="/login" />}
+        />
+        <Route
+          path="/assignments/edit/:id"
+          element={user ? <EditAssignment /> : <Navigate to="/login" />}
         />
 
         <Route path="*" element={<Navigate to="/" />} />
