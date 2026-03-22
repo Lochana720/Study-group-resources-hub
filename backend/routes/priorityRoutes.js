@@ -17,13 +17,14 @@ const router = express.Router();
 router.post("/ai-breakdown", protect, aiBreakdown);
 router.post("/save", protect, saveAssignment);
 router.get("/", protect, getAssignments);
-router.get("/:id", protect, getAssignmentById);
-router.delete("/:id", protect, deleteAssignment);
 
 // Priority routes
 router.get("/sorted", protect, getAssignmentsSortedByPriority);
 router.get("/critical", protect, getCriticalTasksForUser);
 router.get("/workload-analysis", protect, getWorkloadAnalysis);
 router.get("/band", protect, getAssignmentsByPriorityBand);
+
+router.get("/:id", protect, getAssignmentById);
+router.delete("/:id", protect, deleteAssignment);
 
 export default router;
