@@ -8,6 +8,7 @@ import assignmentRoutes from "./routes/assignmentRoutes.js";
 import subtaskRoutes from "./routes/subtaskRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
 import priorityRoutes from "./routes/priorityRoutes.js";
+import chatbotRoutes from "./routes/chatbotRoutes.js";
 
 // Connect to Database
 connectDB();
@@ -24,6 +25,7 @@ app.use("/api/assignments", assignmentRoutes);
 app.use("/api/subtasks", subtaskRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/priority", priorityRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 
 const PORT = process.env.PORT || 5000;
 
