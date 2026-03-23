@@ -17,6 +17,7 @@ import {
   TaskDetailsModal,
 } from "../components/PriorityTracking/index.js";
 import { AIAssignmentChatbot } from "../components/AIAssignmentChatbot";
+import { BubbleAnimation } from "../components/BubbleAnimation";
 
 const CRITICAL_DAILY_THRESHOLD = 2;
 
@@ -113,7 +114,9 @@ const PriorityTracking = () => {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <>
+      <BubbleAnimation />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
       {/* --- LEFT: SMART PRIORITY LIST --- */}
       <div className="lg:col-span-2 space-y-6">
         <div className="flex justify-between items-center">
@@ -402,7 +405,9 @@ const PriorityTracking = () => {
         }}
       />
       {/* AI Priority Tracking Chatbot - Only on this page */}
-      <AIAssignmentChatbot />    </div>
+      <AIAssignmentChatbot />
+      </div>
+    </>
   );
 };
 
