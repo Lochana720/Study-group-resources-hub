@@ -16,6 +16,7 @@ import {
   TaskBreakdownModal,
   TaskDetailsModal,
 } from "../components/PriorityTracking/index.js";
+import { AIAssignmentChatbot } from "../components/AIAssignmentChatbot";
 
 const CRITICAL_DAILY_THRESHOLD = 2;
 
@@ -400,7 +401,8 @@ const PriorityTracking = () => {
           // Could refresh just the task or the whole list
         }}
       />
-    </div>
+      {/* AI Priority Tracking Chatbot - Only on this page */}
+      <AIAssignmentChatbot />    </div>
   );
 };
 

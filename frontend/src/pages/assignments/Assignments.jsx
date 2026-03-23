@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Calendar, Trash2 } from "lucide-react";
-import { AIAssignmentChatbot } from "../../components/AIAssignmentChatbot";
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState([]);
@@ -403,9 +402,6 @@ export default function Assignments() {
           </div>
         </div>
       )}
-
-      {/* AI Assignment Chatbot - Only on this page */}
-      <AIAssignmentChatbot />
     </div>
   );
 }
