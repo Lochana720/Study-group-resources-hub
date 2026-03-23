@@ -14,6 +14,7 @@ const CalendarPage = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [editEvent, setEditEvent] = useState(null);
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -50,7 +51,7 @@ const CalendarPage = () => {
           end: endTime,
           priority: task.priority,
           subject: task.subjectModule,
-          estimatedHours: task.estimatedHours,
+          estimatedHours: parseFloat(task.estimatedHours) || 0,
           status: task.status,
           description: task.description
         };
@@ -171,6 +172,11 @@ const CalendarPage = () => {
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
           </div>
         )}
+        {!loading && events.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+            <p className="text-gray-500 bg-white px-4 py-2 rounded shadow border border-gray-100">No tasks scheduled. Click a date to add one.</p>
+          </div>
+        )}
         <Calendar
           localizer={localizer}
           events={events}
@@ -195,8 +201,11 @@ const CalendarPage = () => {
         isOpen={isAddModalOpen} 
         onClose={(refresh) => {
           setIsAddModalOpen(false);
+          setEditEvent(null);
           if (refresh === true) fetchTasks();
         }} 
+        selectedDate={selectedDay}
+        editEvent={editEvent}
       />
       
       <TaskDetailModal 
@@ -206,6 +215,11 @@ const CalendarPage = () => {
           if (refresh === true) fetchTasks();
         }} 
         event={selectedEvent}
+        onEdit={() => {
+          setEditEvent(selectedEvent);
+          setIsDetailModalOpen(false);
+          setIsAddModalOpen(true);
+        }}
       />
     </div>
   );

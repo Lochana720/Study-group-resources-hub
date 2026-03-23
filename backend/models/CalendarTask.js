@@ -6,6 +6,12 @@ const calendarTaskSchema = new mongoose.Schema(
       type: String,
       required: [true, "Title is required"],
       trim: true,
+      validate: {
+        validator: function(v) {
+          return /[a-zA-Z]/.test(v);
+        },
+        message: "Title must contain at least one letter"
+      }
     },
     description: {
       type: String,

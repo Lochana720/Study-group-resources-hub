@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import moment from 'moment';
 import { useAuth } from '../../context/AuthContext';
 
-const AddTaskModal = ({ isOpen, onClose }) => {
+const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
   const initialFormState = {
     title: '',
     subject: '',
@@ -21,15 +22,31 @@ const AddTaskModal = ({ isOpen, onClose }) => {
   const [apiSuccess, setApiSuccess] = useState(null);
   const { token } = useAuth();
 
-  // Reset form when modal opens/closes
+  // Reset/populate form when modal opens
   useEffect(() => {
     if (isOpen) {
-      setFormData(initialFormState);
+      if (editEvent) {
+        setFormData({
+          title: editEvent.title || '',
+          subject: editEvent.subject || '',
+          date: moment(editEvent.start).format('YYYY-MM-DD'),
+          startTime: moment(editEvent.start).format('HH:mm'),
+          endTime: moment(editEvent.end).format('HH:mm'),
+          estimatedHours: editEvent.estimatedHours || '',
+          priority: editEvent.priority || '',
+          status: editEvent.status || ''
+        });
+      } else {
+        setFormData({ 
+          ...initialFormState, 
+          date: selectedDate ? moment(selectedDate).format('YYYY-MM-DD') : '' 
+        });
+      }
       setErrors({});
       setApiError(null);
       setApiSuccess(null);
     }
-  }, [isOpen]);
+  }, [isOpen, editEvent, selectedDate]);
 
   if (!isOpen) return null;
 
@@ -54,6 +71,8 @@ const AddTaskModal = ({ isOpen, onClose }) => {
       newErrors.title = "Title is required (minimum 3 characters)";
     } else if (formData.title.trim().length < 3) {
       newErrors.title = "Title is required (minimum 3 characters)";
+    } else if (!/[a-zA-Z]/.test(formData.title.trim())) {
+      newErrors.title = "Title must contain at least one letter";
     }
 
     // Subject validation
@@ -121,20 +140,28 @@ const AddTaskModal = ({ isOpen, onClose }) => {
         date: new Date(formData.date).toISOString()
       };
 
-      await axios.post('http://localhost:5000/api/calendar', payload, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      setApiSuccess("Task added successfully");
+      if (editEvent) {
+        await axios.put(`http://localhost:5000/api/calendar/${editEvent.id}`, payload, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setApiSuccess("Task updated successfully");
+      } else {
+        await axios.post('http://localhost:5000/api/calendar', payload, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setApiSuccess("Task added successfully");
+      }
       
+      setFormData(initialFormState); // Clear form state
+
       // Close modal after a short delay to show success message
       setTimeout(() => {
         onClose(true); // Signal refresh
       }, 1500);
 
     } catch (err) {
-      console.error('Error creating task:', err);
-      setApiError(err.response?.data?.message || "Failed to add task. Please try again.");
+      console.error('Error saving task:', err);
+      setApiError(err.response?.data?.message || "Failed to save task. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -167,7 +194,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
       <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md transform transition-all max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">Add New Task</h2>
+          <h2 className="text-2xl font-bold text-gray-800">{editEvent ? "Edit Task" : "Add New Task"}</h2>
           <button onClick={() => onClose(false)} className="text-gray-500 hover:text-gray-700">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -334,7 +361,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
               className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-300"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Adding..." : "Add Task"}
+              {isSubmitting ? "Saving..." : editEvent ? "Save Changes" : "Add Task"}
             </button>
           </div>
         </form>
