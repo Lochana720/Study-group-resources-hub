@@ -6,8 +6,16 @@ import {
   CheckCircle,
   Clock,
   Filter,
+  Zap,
+  FileText,
 } from "lucide-react";
 import api from "../utils/api.js";
+import {
+  RiskIndicator,
+  ProgressTracker,
+  TaskBreakdownModal,
+  TaskDetailsModal,
+} from "../components/PriorityTracking/index.js";
 
 const CRITICAL_DAILY_THRESHOLD = 2;
 
@@ -18,6 +26,16 @@ const PriorityTracking = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [summary, setSummary] = useState({});
+  
+  // Modal states
+  const [breakdownModal, setBreakdownModal] = useState({
+    isOpen: false,
+    task: null,
+  });
+  const [detailsModal, setDetailsModal] = useState({
+    isOpen: false,
+    task: null,
+  });
 
   // Fetch priority data from backend
   useEffect(() => {
@@ -137,78 +155,148 @@ const PriorityTracking = () => {
         )}
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          {/* Table Header */}
-          <div className="grid grid-cols-12 gap-4 p-4 border-b border-gray-200 bg-gray-50 text-xs font-bold text-gray-500 uppercase tracking-wider">
-            <div className="col-span-1 text-center">Score</div>
-            <div className="col-span-6">Task Name</div>
-            <div className="col-span-3">Due Date</div>
-            <div className="col-span-2 text-center">Hours</div>
-          </div>
-
-          {/* Task Rows */}
+          {/* Task List */}
           {visibleTasks.length > 0 ? (
             visibleTasks.map((task, index) => {
               const deadlineDate = new Date(task.deadline).toLocaleDateString();
+              const getPriorityColor = (band) => {
+                switch (band) {
+                  case "Critical":
+                    return "bg-red-50 hover:bg-red-100";
+                  case "High":
+                    return "bg-orange-50 hover:bg-orange-100";
+                  case "Medium":
+                    return "bg-yellow-50 hover:bg-yellow-100";
+                  default:
+                    return "bg-green-50 hover:bg-green-100";
+                }
+              };
+
               return (
                 <div
                   key={task._id}
-                  className="grid grid-cols-12 gap-4 p-4 border-b border-gray-100 items-center hover:bg-gray-50 transition group"
+                  className={`border-b border-gray-100 transition cursor-pointer group ${getPriorityColor(
+                    task.priorityBand
+                  )}`}
+                  onClick={() =>
+                    setDetailsModal({ isOpen: true, task })
+                  }
                 >
-                  {/* Score Badge */}
-                  <div className="col-span-1 flex justify-center">
-                    <div
-                      className={`
-                      w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm
-                      ${index === 0 ? "bg-red-100 text-red-600" : "bg-gray-100 text-gray-600"}
-                    `}
-                    >
-                      {task.priorityScore}
+                  <div className="p-4 space-y-3">
+                    {/* Top Row: Score, Title, Risk */}
+                    <div className="grid grid-cols-12 gap-4 items-center">
+                      {/* Score Badge */}
+                      <div className="col-span-1 flex justify-center">
+                        <div
+                          className={`
+                          w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm
+                          ${
+                            task.priorityBand === "Critical"
+                              ? "bg-red-500 text-white"
+                              : task.priorityBand === "High"
+                                ? "bg-orange-500 text-white"
+                                : task.priorityBand === "Medium"
+                                  ? "bg-yellow-500 text-white"
+                                  : "bg-green-500 text-white"
+                          }
+                        `}
+                        >
+                          {task.priorityScore}
+                        </div>
+                      </div>
+
+                      {/* Task Title */}
+                      <div className="col-span-5">
+                        <h3 className="font-bold text-gray-800 text-base">
+                          {task.title}
+                        </h3>
+                        <p className="text-xs text-gray-500 mt-1">{task.course}</p>
+                      </div>
+
+                      {/* Due Date */}
+                      <div className="col-span-2">
+                        <p className="text-xs text-gray-600 font-semibold">
+                          Due Date
+                        </p>
+                        <p
+                          className={`text-sm font-bold flex items-center gap-1 ${
+                            task.daysRemaining <= 2
+                              ? "text-red-600"
+                              : "text-gray-600"
+                          }`}
+                        >
+                          <Clock size={14} />
+                          {task.daysRemaining} days
+                        </p>
+                      </div>
+
+                      {/* Hours */}
+                      <div className="col-span-2">
+                        <p className="text-xs text-gray-600 font-semibold">
+                          Est. Hours
+                        </p>
+                        <p className="text-sm font-bold text-indigo-600">
+                          {task.totalEstimatedHours}h
+                        </p>
+                      </div>
+
+                      {/* Priority Badge */}
+                      <div className="col-span-2 flex justify-end">
+                        <span
+                          className={`text-xs font-bold px-3 py-1 rounded-full ${
+                            task.priorityBand === "Critical"
+                              ? "bg-red-200 text-red-800"
+                              : task.priorityBand === "High"
+                                ? "bg-orange-200 text-orange-800"
+                                : task.priorityBand === "Medium"
+                                  ? "bg-yellow-200 text-yellow-800"
+                                  : "bg-green-200 text-green-800"
+                          }`}
+                        >
+                          {task.priorityBand}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Task Details */}
-                  <div className="col-span-6">
-                    <h3 className="font-semibold text-gray-800">
-                      {task.title}
-                    </h3>
-                    {index === 0 && (
-                      <span className="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded flex items-center gap-1 w-fit mt-1">
-                        <AlertCircle size={10} /> Most Urgent
-                      </span>
-                    )}
-                    <p className="text-xs text-gray-500 mt-1">{task.course}</p>
-                  </div>
+                    {/* Bottom Row: Risk & Actions */}
+                    <div className="grid grid-cols-12 gap-4 items-center pt-2 border-t border-gray-200">
+                      <div className="col-span-1"></div>
 
-                  {/* Due Date */}
-                  <div className="col-span-3 text-sm text-gray-500 flex items-center gap-2">
-                    <Clock
-                      size={14}
-                      className={
-                        task.daysRemaining <= 2
-                          ? "text-red-500"
-                          : "text-gray-400"
-                      }
-                    />
-                    <span
-                      className={
-                        task.daysRemaining <= 2 ? "font-bold text-red-500" : ""
-                      }
-                    >
-                      {task.daysRemaining} Days left
-                    </span>
-                  </div>
+                      {/* Risk Status */}
+                      <div className="col-span-4">
+                        <RiskIndicator
+                          daysRemaining={task.daysRemaining}
+                          isCompleted={task.status === "Completed"}
+                          priorityBand={task.priorityBand}
+                        />
+                      </div>
 
-                  {/* Hours */}
-                  <div className="col-span-2 flex justify-center">
-                    <span
-                      className={`text-xs font-bold px-2 py-1 rounded-full ${
-                        task.totalEstimatedHours > 10
-                          ? "bg-purple-100 text-purple-700"
-                          : "bg-blue-50 text-blue-600"
-                      }`}
-                    >
-                      {task.totalEstimatedHours}h
-                    </span>
+                      {/* Action Buttons */}
+                      <div className="col-span-7 flex gap-2 justify-end">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setBreakdownModal({ isOpen: true, task });
+                          }}
+                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-100 rounded-lg transition"
+                          title="Break down into subtasks"
+                        >
+                          <Zap size={14} />
+                          Breakdown
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDetailsModal({ isOpen: true, task });
+                          }}
+                          className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-200 rounded-lg transition"
+                          title="View details"
+                        >
+                          <FileText size={14} />
+                          Details
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
@@ -291,6 +379,27 @@ const PriorityTracking = () => {
           </div>
         </div>
       </div>
+
+      {/* Modals */}
+      <TaskBreakdownModal
+        task={breakdownModal.task}
+        isOpen={breakdownModal.isOpen}
+        onClose={() => setBreakdownModal({ isOpen: false, task: null })}
+        onSave={() => {
+          setBreakdownModal({ isOpen: false, task: null });
+          // Refresh data
+          window.location.reload();
+        }}
+      />
+
+      <TaskDetailsModal
+        task={detailsModal.task}
+        isOpen={detailsModal.isOpen}
+        onClose={() => setDetailsModal({ isOpen: false, task: null })}
+        onUpdate={() => {
+          // Could refresh just the task or the whole list
+        }}
+      />
     </div>
   );
 };
