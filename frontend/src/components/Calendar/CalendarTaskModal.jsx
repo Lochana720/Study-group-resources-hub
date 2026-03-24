@@ -64,7 +64,7 @@ const CalendarTaskModal = ({ isOpen, onClose, selectedDate, task, onRefresh }) =
     const end = moment(formData.endTime, 'HH:mm');
 
     if (!end.isAfter(start)) {
-      setError('End time must be after start time');
+      setError('End Time must be after Start Time');
       return;
     }
 
