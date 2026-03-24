@@ -70,33 +70,33 @@ const TaskDetailModal = ({ isOpen, onClose, event, onEdit }) => {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Subject</p>
+              <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">Subject</p>
               <p className="text-sm font-medium text-gray-800">{event.subject || 'N/A'}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Date</p>
+              <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">Date</p>
               <p className="text-sm font-medium text-gray-800">{new Date(event.start).toLocaleDateString()}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Start Time</p>
+              <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">Start Time</p>
               <p className="text-sm font-medium text-gray-800">{new Date(event.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">End Time</p>
+              <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">End Time</p>
               <p className="text-sm font-medium text-gray-800">{new Date(event.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Estimated Hours</p>
+              <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">Estimated Hours</p>
               <p className="text-sm font-medium text-gray-800">{event.estimatedHours}h</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Priority</p>
+              <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">Priority</p>
               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getPriorityColor(event.priority)}`}>
                 {event.priority}
               </span>
@@ -104,7 +104,7 @@ const TaskDetailModal = ({ isOpen, onClose, event, onEdit }) => {
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Status</p>
+            <p className="text-xs font-semibold text-gray-500 tracking-wider mb-1">Status</p>
             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(event.status)}`}>
               {event.status}
             </span>

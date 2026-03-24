@@ -86,13 +86,29 @@ const CalendarPage = () => {
         opacity: 0.8,
         color: 'white',
         border: 'none',
-        display: 'block'
+        display: 'block',
+        overflow: 'hidden',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+        padding: '2px 5px'
       }
     };
   }, []);
 
   const dayPropGetter = useCallback((dateValue) => {
-    if (selectedDay && moment(dateValue).isSame(selectedDay, 'day')) {
+    const isToday = moment(dateValue).isSame(new Date(), 'day');
+    const isSelected = selectedDay && moment(dateValue).isSame(selectedDay, 'day');
+
+    if (isToday) {
+      return {
+        style: {
+          backgroundColor: '#dbeafe', // blue-100
+          border: '2px solid #2563eb', // blue-600
+          fontWeight: 'bold',
+          transition: 'all 0.2s ease'
+        }
+      };
+    } else if (isSelected) {
       return {
         style: {
           backgroundColor: '#eff6ff', // Light blue background (blue-50)
@@ -129,32 +145,56 @@ const CalendarPage = () => {
   // Custom components for RBC to show workload bar
   const components = useMemo(() => ({
     month: {
-      dateHeader: ({ label, date: dayDate }) => (
-        <div className="flex flex-col w-full p-1">
-          <span className="text-right text-xs font-semibold text-gray-500">{label}</span>
-          <DailyWorkloadBar totalHours={getWorkloadForDate(dayDate)} />
-        </div>
-      )
+      dateHeader: ({ label, date: dayDate }) => {
+        const hours = getWorkloadForDate(dayDate);
+        return (
+          <div className="flex flex-col w-full p-1">
+            <span className="text-right text-xs font-semibold text-gray-500">{label}</span>
+            {hours > 0 && <DailyWorkloadBar totalHours={hours} />}
+          </div>
+        );
+      }
     },
     week: {
-      header: ({ label, date: dayDate }) => (
-        <div className="flex flex-col items-center py-2">
-          <span className="font-bold text-gray-700">{label}</span>
-          <div className="w-16">
-            <DailyWorkloadBar totalHours={getWorkloadForDate(dayDate)} />
+      header: ({ label, date: dayDate }) => {
+        const hours = getWorkloadForDate(dayDate);
+        return (
+          <div className="flex flex-col items-center py-2">
+            <span className="font-bold text-gray-700">{label}</span>
+            {hours > 0 && (
+              <div className="w-16">
+                <DailyWorkloadBar totalHours={hours} />
+              </div>
+            )}
           </div>
-        </div>
-      )
+        );
+      }
     }
   }), [getWorkloadForDate]);
 
   return (
     <div className="p-6 h-full bg-white">
-      <div className="mb-4 flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Study Calendar</h1>
+      <div className="mb-4 flex justify-between items-start">
+        <div>
+          <h1 className="text-2xl font-bold">Study Calendar</h1>
+          <div className="flex items-center space-x-4 mt-2">
+            <div className="flex items-center">
+              <div className="w-4 h-4 rounded-sm bg-red-500 mr-2"></div>
+              <span className="text-sm font-medium text-gray-600">High</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-4 h-4 rounded-sm bg-orange-500 mr-2"></div>
+              <span className="text-sm font-medium text-gray-600">Medium</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-4 h-4 rounded-sm bg-green-500 mr-2"></div>
+              <span className="text-sm font-medium text-gray-600">Low</span>
+            </div>
+          </div>
+        </div>
         <button 
           onClick={() => setIsAddModalOpen(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition"
+          className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition mt-1"
         >
           Add Task
         </button>
@@ -192,7 +232,7 @@ const CalendarPage = () => {
           date={date}
           view={view}
           onNavigate={onNavigate}
-          onViewChange={onViewChange}
+          onView={onViewChange}
           components={components}
         />
       </div>
@@ -206,6 +246,7 @@ const CalendarPage = () => {
         }} 
         selectedDate={selectedDay}
         editEvent={editEvent}
+        events={events}
       />
       
       <TaskDetailModal 

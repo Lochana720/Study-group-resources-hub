@@ -35,3 +35,55 @@
     --radius: 0.75rem;
   }
 }
+
+/* Custom styles for react-big-calendar toolbar */
+.rbc-toolbar button {
+  color: #4b5563 !important;
+  border-color: #e5e7eb !important;
+  background-color: #ffffff !important;
+  transition: all 0.2s ease-in-out !important;
+}
+
+.rbc-toolbar button:hover {
+  background-color: #f3f4f6 !important;
+  color: #1f2937 !important;
+}
+
+.rbc-toolbar button.rbc-active {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+.rbc-toolbar button.rbc-active:hover {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+.rbc-toolbar button:active,
+.rbc-toolbar button:focus {
+  outline: none !important;
+  background-color: #eff6ff !important;
+  color: #2563eb !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5) !important;
+}
+
+.rbc-toolbar button.rbc-active:focus {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5) !important;
+}
+
+/* Bold blue outline around the entire calendar only */
+.rbc-calendar {
+  border: 2px solid #3b82f6 !important;
+  border-radius: 0.5rem;
+  padding: 4px;
+}
+
+/* Hide empty all-day section */
+.rbc-allday-cell { display: none !important; }
+

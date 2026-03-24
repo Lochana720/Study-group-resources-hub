@@ -3,7 +3,7 @@ import axios from 'axios';
 import moment from 'moment';
 import { useAuth } from '../../context/AuthContext';
 
-const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
+const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] }) => {
   const initialFormState = {
     title: '',
     subject: '',
@@ -87,28 +87,38 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
       const selectedDate = new Date(formData.date);
       if (selectedDate < today) {
         newErrors.date = "Date cannot be in the past";
+      } else {
+        // Max 3 tasks per day validation
+        const tasksOnDate = events.filter(e => {
+          if (editEvent && e.id === editEvent.id) return false;
+          return moment(e.start).format('YYYY-MM-DD') === formData.date;
+        });
+        
+        if (tasksOnDate.length >= 3) {
+          newErrors.date = "You cannot add more than 3 assignments to one day";
+        }
       }
     }
 
     // Start Time validation
     if (!formData.startTime) {
-      newErrors.startTime = "Start time is required";
+      newErrors.startTime = "Start Time is required";
     }
 
     // End Time validation
     if (!formData.endTime) {
-      newErrors.endTime = "End time must be after start time";
+      newErrors.endTime = "End Time must be after Start Time";
     } else if (formData.startTime && formData.endTime <= formData.startTime) {
-      newErrors.endTime = "End time must be after start time";
+      newErrors.endTime = "End Time must be after Start Time";
     }
 
     // Estimated Hours validation
     if (!formData.estimatedHours) {
-      newErrors.estimatedHours = "Hours must be between 0.5 and 8";
+      newErrors.estimatedHours = "Estimated Hours must be between 0.5 and 8";
     } else {
       const hours = parseFloat(formData.estimatedHours);
       if (hours < 0.5 || hours > 8) {
-        newErrors.estimatedHours = "Hours must be between 0.5 and 8";
+        newErrors.estimatedHours = "Estimated Hours must be between 0.5 and 8";
       }
     }
 
@@ -239,7 +249,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
               value={formData.title}
               onChange={handleInputChange}
               className={getInputClasses('title')} 
-              placeholder="Task title" 
+              placeholder="Task Title" 
             />
             {errors.title && <p className="mt-1 text-xs text-red-600 font-medium">{errors.title}</p>}
           </div>
@@ -252,7 +262,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
               onChange={handleInputChange}
               className={getInputClasses('subject')}
             >
-              <option value="">Select a subject</option>
+              <option value="">Select a Subject</option>
               <option value="Mathematics">Mathematics</option>
               <option value="Computer Science">Computer Science</option>
               <option value="Physics">Physics</option>
@@ -323,7 +333,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
                 onChange={handleInputChange}
                 className={getInputClasses('priority')}
               >
-                <option value="">Select priority</option>
+                <option value="">Select Priority</option>
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
@@ -338,7 +348,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent }) => {
                 onChange={handleInputChange}
                 className={getInputClasses('status')}
               >
-                <option value="">Select status</option>
+                <option value="">Select Status</option>
                 <option value="Pending">Pending</option>
                 <option value="In Progress">In Progress</option>
                 <option value="Done">Done</option>
