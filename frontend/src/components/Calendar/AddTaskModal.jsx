@@ -242,20 +242,20 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Title</label>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Title</label>
             <input 
               type="text" 
               name="title"
               value={formData.title}
               onChange={handleInputChange}
               className={getInputClasses('title')} 
-              placeholder="Task Title" 
+              placeholder="Enter task title" 
             />
             {errors.title && <p className="mt-1 text-xs text-red-600 font-medium">{errors.title}</p>}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Subject / Module</label>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Subject / Module</label>
             <select 
               name="subject"
               value={formData.subject}
@@ -274,7 +274,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Date</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Date</label>
               <input 
                 type="date" 
                 name="date"
@@ -285,7 +285,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
               {errors.date && <p className="mt-1 text-xs text-red-600 font-medium">{errors.date}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Est. Hours</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Est. Hours</label>
               <input 
                 type="number" 
                 name="estimatedHours"
@@ -301,7 +301,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Start Time</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Start Time</label>
               <input 
                 type="time" 
                 name="startTime"
@@ -312,7 +312,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
               {errors.startTime && <p className="mt-1 text-xs text-red-600 font-medium">{errors.startTime}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">End Time</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">End Time</label>
               <input 
                 type="time" 
                 name="endTime"
@@ -326,7 +326,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Priority</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Priority</label>
               <select 
                 name="priority"
                 value={formData.priority}
@@ -341,7 +341,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
               {errors.priority && <p className="mt-1 text-xs text-red-600 font-medium">{errors.priority}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Status</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Status</label>
               <select 
                 name="status"
                 value={formData.status}

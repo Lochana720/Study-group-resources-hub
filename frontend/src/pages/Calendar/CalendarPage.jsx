@@ -177,26 +177,29 @@ const CalendarPage = () => {
       <div className="mb-4 flex justify-between items-start">
         <div>
           <h1 className="text-2xl font-bold">Study Calendar</h1>
-          <div className="flex items-center space-x-4 mt-2">
+          <div className="flex items-center space-x-6 mt-3">
             <div className="flex items-center">
-              <div className="w-4 h-4 rounded-sm bg-red-500 mr-2"></div>
-              <span className="text-sm font-medium text-gray-600">High</span>
+              <div className="w-3 h-3 rounded-full bg-red-500 mr-2 shadow-sm"></div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">High</span>
             </div>
             <div className="flex items-center">
-              <div className="w-4 h-4 rounded-sm bg-orange-500 mr-2"></div>
-              <span className="text-sm font-medium text-gray-600">Medium</span>
+              <div className="w-3 h-3 rounded-full bg-orange-500 mr-2 shadow-sm"></div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Medium</span>
             </div>
             <div className="flex items-center">
-              <div className="w-4 h-4 rounded-sm bg-green-500 mr-2"></div>
-              <span className="text-sm font-medium text-gray-600">Low</span>
+              <div className="w-3 h-3 rounded-full bg-green-500 mr-2 shadow-sm"></div>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Low</span>
             </div>
           </div>
         </div>
         <button 
           onClick={() => setIsAddModalOpen(true)}
-          className="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition mt-1"
+          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold shadow-lg shadow-blue-100 transition-all active:scale-95 flex items-center gap-2"
         >
-          Add Task
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+          </svg>
+          <span className="uppercase tracking-wide text-xs">Add Task</span>
         </button>
       </div>
 
