@@ -115,11 +115,10 @@ const Dashboard = ({ user }) => {
                     </span>
                   )}
                   <span
-                    className={`text-xs font-bold px-3 py-1 rounded-full ${
-                      task.status === "In Progress"
+                    className={`text-xs font-bold px-3 py-1 rounded-full ${task.status === "In Progress"
                         ? "bg-blue-50 text-blue-600"
                         : "bg-gray-100 text-gray-600"
-                    }`}
+                      }`}
                   >
                     {task.status}
                   </span>
