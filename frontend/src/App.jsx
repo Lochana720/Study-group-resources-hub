@@ -15,6 +15,7 @@ import ResetPassword from "./pages/ResetPassword";
 import Calendar from "./pages/Calendar/CalendarPage";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
+import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
 
 import Assignments from "./pages/assignments/Assignments";
 import AssignmentDetails from "./pages/assignments/AssignmentDetails";
@@ -51,6 +52,7 @@ function App() {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/priority" element={<PriorityTracking />} />
           <Route path="/groups" element={<Groups />} />
+          <Route path="/skills-analysis" element={<SkillsAnalysisDashboard />} />
         </Route>
 
         <Route

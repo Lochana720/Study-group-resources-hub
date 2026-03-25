@@ -9,7 +9,7 @@ import {
   getTopics,
   saveChatMessage,
 } from "../controllers/chatbotController.js";
-import authMiddleware from "../middleware/authMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -31,7 +31,7 @@ router.get("/topics", getTopics);
  * Save chatbot conversation message
  * Protected route - requires authentication
  */
-router.post("/message", authMiddleware, saveChatMessage);
+router.post("/message", protect, saveChatMessage);
 
 export const chatbotRouter = router;
 
