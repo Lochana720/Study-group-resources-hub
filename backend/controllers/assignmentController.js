@@ -117,6 +117,7 @@ export const getAssignments = async (req, res) => {
           title: 1,
           course: 1,
           deadline: 1,
+          status: 1,
           createdAt: 1,
           subtaskCount: { $size: "$subtasks" },
           completed: {
@@ -124,16 +125,45 @@ export const getAssignments = async (req, res) => {
               $filter: {
                 input: "$subtasks",
                 as: "sub",
-                cond: { $eq: ["$$sub.completed", true] }
-              }
-            }
-          }
+                cond: { $eq: ["$$sub.completed", true] },
+              },
+            },
+          },
         },
       },
       { $sort: { createdAt: -1 } },
     ]);
 
-    res.json(assignments);
+    // Update statuses dynamically based on rules
+    const now = new Date();
+    const bulkOps = [];
+
+    const updatedAssignments = assignments.map((a) => {
+      let isCompleted = a.subtaskCount > 0 && a.completed === a.subtaskCount;
+      let isPassed = a.deadline && new Date(a.deadline) < now;
+
+      let newStatus = "Active";
+      if (isCompleted && !isPassed) newStatus = "Completed";
+      else if (isCompleted && isPassed) newStatus = "Archived";
+      else if (!isCompleted && isPassed) newStatus = "Overdue";
+
+      if (a.status !== newStatus) {
+        a.status = newStatus;
+        bulkOps.push({
+          updateOne: {
+            filter: { _id: a._id },
+            update: { $set: { status: newStatus } },
+          },
+        });
+      }
+      return a;
+    });
+
+    if (bulkOps.length > 0) {
+      await Assignment.bulkWrite(bulkOps);
+    }
+
+    res.json(updatedAssignments);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Failed to fetch assignments" });
@@ -152,6 +182,22 @@ export const getAssignmentById = async (req, res) => {
     const subtasks = await Subtask.find({
       assignmentId: assignment._id,
     });
+
+    const subtaskCount = subtasks.length;
+    const completedCount = subtasks.filter((s) => s.completed).length;
+    const isCompleted = subtaskCount > 0 && completedCount === subtaskCount;
+    const isPassed =
+      assignment.deadline && new Date(assignment.deadline) < new Date();
+
+    let newStatus = "Active";
+    if (isCompleted && !isPassed) newStatus = "Completed";
+    else if (isCompleted && isPassed) newStatus = "Archived";
+    else if (!isCompleted && isPassed) newStatus = "Overdue";
+
+    if (assignment.status !== newStatus) {
+      assignment.status = newStatus;
+      await assignment.save();
+    }
 
     res.json({ assignment, subtasks });
   } catch (error) {
@@ -187,7 +233,15 @@ export const deleteAssignment = async (req, res) => {
 export const updateAssignment = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, course, deadline, subtasks, aiDescription, totalEstimatedHours, realisticDays } = req.body;
+    const {
+      title,
+      course,
+      deadline,
+      subtasks,
+      aiDescription,
+      totalEstimatedHours,
+      realisticDays,
+    } = req.body;
 
     const assignment = await Assignment.findById(id);
     if (!assignment) {
@@ -199,17 +253,20 @@ export const updateAssignment = async (req, res) => {
     if (course) assignment.course = course;
     if (deadline !== undefined) assignment.deadline = deadline;
     if (aiDescription !== undefined) assignment.aiDescription = aiDescription;
-    if (totalEstimatedHours !== undefined) assignment.totalEstimatedHours = totalEstimatedHours;
+    if (totalEstimatedHours !== undefined)
+      assignment.totalEstimatedHours = totalEstimatedHours;
     if (realisticDays !== undefined) assignment.realisticDays = realisticDays;
 
     // 2. Process subtasks (if provided)
     if (subtasks && Array.isArray(subtasks)) {
-      const incomingSubtaskIds = subtasks.filter(s => s._id).map(s => s._id.toString());
-      
+      const incomingSubtaskIds = subtasks
+        .filter((s) => s._id)
+        .map((s) => s._id.toString());
+
       // Delete subtasks that are missing from the incoming array
       await Subtask.deleteMany({
         assignmentId: id,
-        _id: { $nin: incomingSubtaskIds }
+        _id: { $nin: incomingSubtaskIds },
       });
 
       const updatedSubtaskIds = [];
@@ -249,7 +306,7 @@ export const updateAssignment = async (req, res) => {
 
     res.json({
       message: "Assignment updated successfully",
-      assignment
+      assignment,
     });
   } catch (error) {
     console.error("Update assignment error:", error);

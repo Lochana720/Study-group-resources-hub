@@ -118,7 +118,7 @@ export default function EditAssignment() {
   }
 
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto animate-in fade-in duration-500">
+    <div className="p-4 md:p-8 max-w-5xl mx-auto animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <button
           onClick={() => navigate(`/assignments/${id}`)}
