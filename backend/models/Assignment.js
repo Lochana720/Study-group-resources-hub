@@ -34,7 +34,7 @@ const assignmentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Draft", "Active", "Completed", "Archived"],
+      enum: ["Active", "Completed", "Archived", "Overdue"],
       default: "Active",
     },
 

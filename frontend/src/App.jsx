@@ -52,7 +52,10 @@ function App() {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/priority" element={<PriorityTracking />} />
           <Route path="/groups" element={<Groups />} />
-          <Route path="/skills-analysis" element={<SkillsAnalysisDashboard />} />
+          <Route
+            path="/skills-analysis"
+            element={<SkillsAnalysisDashboard />}
+          />
         </Route>
 
         <Route
