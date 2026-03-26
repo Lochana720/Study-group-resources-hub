@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import moment from 'moment';
 import { useAuth } from '../../context/AuthContext';
 
-const AddTaskModal = ({ isOpen, onClose }) => {
+const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] }) => {
   const initialFormState = {
     title: '',
     subject: '',
@@ -21,15 +22,31 @@ const AddTaskModal = ({ isOpen, onClose }) => {
   const [apiSuccess, setApiSuccess] = useState(null);
   const { token } = useAuth();
 
-  // Reset form when modal opens/closes
+  // Reset/populate form when modal opens
   useEffect(() => {
     if (isOpen) {
-      setFormData(initialFormState);
+      if (editEvent) {
+        setFormData({
+          title: editEvent.title || '',
+          subject: editEvent.subject || '',
+          date: moment(editEvent.start).format('YYYY-MM-DD'),
+          startTime: moment(editEvent.start).format('HH:mm'),
+          endTime: moment(editEvent.end).format('HH:mm'),
+          estimatedHours: editEvent.estimatedHours || '',
+          priority: editEvent.priority || '',
+          status: editEvent.status || ''
+        });
+      } else {
+        setFormData({ 
+          ...initialFormState, 
+          date: selectedDate ? moment(selectedDate).format('YYYY-MM-DD') : '' 
+        });
+      }
       setErrors({});
       setApiError(null);
       setApiSuccess(null);
     }
-  }, [isOpen]);
+  }, [isOpen, editEvent, selectedDate]);
 
   if (!isOpen) return null;
 
@@ -54,6 +71,8 @@ const AddTaskModal = ({ isOpen, onClose }) => {
       newErrors.title = "Title is required (minimum 3 characters)";
     } else if (formData.title.trim().length < 3) {
       newErrors.title = "Title is required (minimum 3 characters)";
+    } else if (!/[a-zA-Z]/.test(formData.title.trim())) {
+      newErrors.title = "Title must contain at least one letter";
     }
 
     // Subject validation
@@ -68,28 +87,38 @@ const AddTaskModal = ({ isOpen, onClose }) => {
       const selectedDate = new Date(formData.date);
       if (selectedDate < today) {
         newErrors.date = "Date cannot be in the past";
+      } else {
+        // Max 3 tasks per day validation
+        const tasksOnDate = events.filter(e => {
+          if (editEvent && e.id === editEvent.id) return false;
+          return moment(e.start).format('YYYY-MM-DD') === formData.date;
+        });
+        
+        if (tasksOnDate.length >= 3) {
+          newErrors.date = "You cannot add more than 3 assignments to one day";
+        }
       }
     }
 
     // Start Time validation
     if (!formData.startTime) {
-      newErrors.startTime = "Start time is required";
+      newErrors.startTime = "Start Time is required";
     }
 
     // End Time validation
     if (!formData.endTime) {
-      newErrors.endTime = "End time must be after start time";
+      newErrors.endTime = "End Time must be after Start Time";
     } else if (formData.startTime && formData.endTime <= formData.startTime) {
-      newErrors.endTime = "End time must be after start time";
+      newErrors.endTime = "End Time must be after Start Time";
     }
 
     // Estimated Hours validation
     if (!formData.estimatedHours) {
-      newErrors.estimatedHours = "Hours must be between 0.5 and 8";
+      newErrors.estimatedHours = "Estimated Hours must be between 0.5 and 8";
     } else {
       const hours = parseFloat(formData.estimatedHours);
       if (hours < 0.5 || hours > 8) {
-        newErrors.estimatedHours = "Hours must be between 0.5 and 8";
+        newErrors.estimatedHours = "Estimated Hours must be between 0.5 and 8";
       }
     }
 
@@ -121,20 +150,28 @@ const AddTaskModal = ({ isOpen, onClose }) => {
         date: new Date(formData.date).toISOString()
       };
 
-      await axios.post('http://localhost:5000/api/calendar', payload, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      setApiSuccess("Task added successfully");
+      if (editEvent) {
+        await axios.put(`http://localhost:5000/api/calendar/${editEvent.id}`, payload, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setApiSuccess("Task updated successfully");
+      } else {
+        await axios.post('http://localhost:5000/api/calendar', payload, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setApiSuccess("Task added successfully");
+      }
       
+      setFormData(initialFormState); // Clear form state
+
       // Close modal after a short delay to show success message
       setTimeout(() => {
         onClose(true); // Signal refresh
       }, 1500);
 
     } catch (err) {
-      console.error('Error creating task:', err);
-      setApiError(err.response?.data?.message || "Failed to add task. Please try again.");
+      console.error('Error saving task:', err);
+      setApiError(err.response?.data?.message || "Failed to save task. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -167,7 +204,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
       <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md transform transition-all max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">Add New Task</h2>
+          <h2 className="text-2xl font-bold text-gray-800">{editEvent ? "Edit Task" : "Add New Task"}</h2>
           <button onClick={() => onClose(false)} className="text-gray-500 hover:text-gray-700">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -205,27 +242,27 @@ const AddTaskModal = ({ isOpen, onClose }) => {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Title</label>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Title</label>
             <input 
               type="text" 
               name="title"
               value={formData.title}
               onChange={handleInputChange}
               className={getInputClasses('title')} 
-              placeholder="Task title" 
+              placeholder="Enter task title" 
             />
             {errors.title && <p className="mt-1 text-xs text-red-600 font-medium">{errors.title}</p>}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Subject / Module</label>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Subject / Module</label>
             <select 
               name="subject"
               value={formData.subject}
               onChange={handleInputChange}
               className={getInputClasses('subject')}
             >
-              <option value="">Select a subject</option>
+              <option value="">Select a Subject</option>
               <option value="Mathematics">Mathematics</option>
               <option value="Computer Science">Computer Science</option>
               <option value="Physics">Physics</option>
@@ -237,7 +274,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Date</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Date</label>
               <input 
                 type="date" 
                 name="date"
@@ -248,7 +285,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
               {errors.date && <p className="mt-1 text-xs text-red-600 font-medium">{errors.date}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Est. Hours</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Est. Hours</label>
               <input 
                 type="number" 
                 name="estimatedHours"
@@ -264,7 +301,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Start Time</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Start Time</label>
               <input 
                 type="time" 
                 name="startTime"
@@ -275,7 +312,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
               {errors.startTime && <p className="mt-1 text-xs text-red-600 font-medium">{errors.startTime}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">End Time</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">End Time</label>
               <input 
                 type="time" 
                 name="endTime"
@@ -289,14 +326,14 @@ const AddTaskModal = ({ isOpen, onClose }) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Priority</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Priority</label>
               <select 
                 name="priority"
                 value={formData.priority}
                 onChange={handleInputChange}
                 className={getInputClasses('priority')}
               >
-                <option value="">Select priority</option>
+                <option value="">Select Priority</option>
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
@@ -304,14 +341,14 @@ const AddTaskModal = ({ isOpen, onClose }) => {
               {errors.priority && <p className="mt-1 text-xs text-red-600 font-medium">{errors.priority}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Status</label>
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Status</label>
               <select 
                 name="status"
                 value={formData.status}
                 onChange={handleInputChange}
                 className={getInputClasses('status')}
               >
-                <option value="">Select status</option>
+                <option value="">Select Status</option>
                 <option value="Pending">Pending</option>
                 <option value="In Progress">In Progress</option>
                 <option value="Done">Done</option>
@@ -334,7 +371,7 @@ const AddTaskModal = ({ isOpen, onClose }) => {
               className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-300"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Adding..." : "Add Task"}
+              {isSubmitting ? "Saving..." : editEvent ? "Save Changes" : "Add Task"}
             </button>
           </div>
         </form>
