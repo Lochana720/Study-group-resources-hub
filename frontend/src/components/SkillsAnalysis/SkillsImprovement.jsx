@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Zap, Code, MessageSquare } from 'lucide-react';
+import { BookOpen, Zap, Code, MessageSquare, Clock } from 'lucide-react';
 
 const SkillsImprovement = ({ skills }) => {
   const skillsList = [
@@ -41,7 +41,7 @@ const SkillsImprovement = ({ skills }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {skillsList.map((skill) => {
-          const skillData = skills[skill.key];
+          const skillData = skills[skill.key] || { level: 'Beginner', score: 0 };
           const Icon = skill.icon;
 
           return (
@@ -88,8 +88,5 @@ const SkillsImprovement = ({ skills }) => {
     </div>
   );
 };
-
-// Import icon for time management if not already imported
-import { Clock } from 'lucide-react';
 
 export default SkillsImprovement;
