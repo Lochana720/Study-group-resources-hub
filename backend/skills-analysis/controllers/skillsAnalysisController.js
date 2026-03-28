@@ -106,7 +106,7 @@ export const getProgressChartData = async (req, res) => {
       });
     }
 
-    const progressData = period === 'monthly' ? analysis.monthlyProgressData : analysis.weeklyProgressData;
+    const progressData = (period === 'monthly' ? analysis.monthlyProgressData : analysis.weeklyProgressData) || [];
 
     const chartData = {
       labels: progressData.map((item) => {
@@ -195,10 +195,10 @@ export const getSkillsBreakdown = async (req, res) => {
         {
           label: 'Skill Levels',
           data: [
-            analysis.skillsImprovement.timeManagement.score,
-            analysis.skillsImprovement.researchSkills.score,
-            analysis.skillsImprovement.technicalSkills.score,
-            analysis.skillsImprovement.communicationSkills.score,
+            analysis?.skillsImprovement?.timeManagement?.score || 0,
+            analysis?.skillsImprovement?.researchSkills?.score || 0,
+            analysis?.skillsImprovement?.technicalSkills?.score || 0,
+            analysis?.skillsImprovement?.communicationSkills?.score || 0,
           ],
           backgroundColor: [
             'rgba(59, 130, 246, 0.8)',

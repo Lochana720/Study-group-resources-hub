@@ -1,15 +1,9 @@
-import axios from 'axios';
-
-const API_URL = 'http://localhost:5000/api/skills-analysis';
+import api from '../../utils/api';
 
 // Get dashboard data
 export const getDashboardData = async () => {
   try {
-    const response = await axios.get(`${API_URL}/dashboard`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.get('/skills-analysis/dashboard');
     return response.data;
   } catch (error) {
     console.error('Error fetching dashboard data:', error);
@@ -20,11 +14,7 @@ export const getDashboardData = async () => {
 // Get skills analysis
 export const getSkillsAnalysis = async () => {
   try {
-    const response = await axios.get(`${API_URL}/analysis`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.get('/skills-analysis/analysis');
     return response.data;
   } catch (error) {
     console.error('Error fetching skills analysis:', error);
@@ -35,11 +25,7 @@ export const getSkillsAnalysis = async () => {
 // Get AI suggestions
 export const getAISuggestions = async () => {
   try {
-    const response = await axios.get(`${API_URL}/suggestions`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.get('/skills-analysis/suggestions');
     return response.data;
   } catch (error) {
     console.error('Error fetching suggestions:', error);
@@ -50,11 +36,7 @@ export const getAISuggestions = async () => {
 // Get progress chart data
 export const getProgressChartData = async (period = 'weekly') => {
   try {
-    const response = await axios.get(`${API_URL}/progress-chart?period=${period}`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.get(`/skills-analysis/progress-chart?period=${period}`);
     return response.data;
   } catch (error) {
     console.error('Error fetching progress chart data:', error);
@@ -65,11 +47,7 @@ export const getProgressChartData = async (period = 'weekly') => {
 // Get skills breakdown
 export const getSkillsBreakdown = async () => {
   try {
-    const response = await axios.get(`${API_URL}/skills-breakdown`, {
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('token')}`,
-      },
-    });
+    const response = await api.get('/skills-analysis/skills-breakdown');
     return response.data;
   } catch (error) {
     console.error('Error fetching skills breakdown:', error);
