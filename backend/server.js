@@ -1,13 +1,16 @@
 import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import cors from "cors";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import assignmentRoutes from "./routes/assignmentRoutes.js";
+import subtaskRoutes from "./routes/subtaskRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
-//import priorityRoutes from "./routes/priorityRoutes.js";
+import priorityRoutes from "./routes/priorityRoutes.js";
+import chatbotRoutes from "./routes/chatbotRoutes.js";
+import skillsAnalysisRoutes from "./skills-analysis/routes/skillsAnalysisRoutes.js";
 
-dotenv.config();
 // Connect to Database
 connectDB();
 
@@ -20,8 +23,11 @@ app.use(cors());
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/assignments", assignmentRoutes);
+app.use("/api/subtasks", subtaskRoutes);
 app.use("/api/calendar", calendarRoutes);
-//app.use("/api/priority", priorityRoutes);
+app.use("/api/priority", priorityRoutes);
+app.use("/api/chatbot", chatbotRoutes);
+app.use("/api/skills-analysis", skillsAnalysisRoutes);
 
 const PORT = process.env.PORT || 5000;
 

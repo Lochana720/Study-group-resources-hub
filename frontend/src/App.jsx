@@ -11,11 +11,15 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
+import ResetPassword from "./pages/ResetPassword";
 import Calendar from "./pages/Calendar/CalendarPage";
-import Assignments from "./pages/Assignments";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
-import AssignmentDetails from "./pages/AssignmentDetails";
+import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
+
+import Assignments from "./pages/assignments/Assignments";
+import AssignmentDetails from "./pages/assignments/AssignmentDetails";
+import EditAssignment from "./pages/assignments/EditAssignment";
 
 function App() {
   const { user, loading } = useAuth();
@@ -35,6 +39,10 @@ function App() {
           path="/signup"
           element={!user ? <Register /> : <Navigate to="/dashboard" />}
         />
+        <Route
+          path="/reset-password/:token"
+          element={!user ? <ResetPassword /> : <Navigate to="/dashboard" />}
+        />
 
         {/* Protected */}
         <Route element={user ? <DashboardLayout /> : <Navigate to="/login" />}>
@@ -44,11 +52,19 @@ function App() {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/priority" element={<PriorityTracking />} />
           <Route path="/groups" element={<Groups />} />
+          <Route
+            path="/skills-analysis"
+            element={<SkillsAnalysisDashboard />}
+          />
         </Route>
 
         <Route
           path="/assignments/:id"
           element={user ? <AssignmentDetails /> : <Navigate to="/login" />}
+        />
+        <Route
+          path="/assignments/edit/:id"
+          element={user ? <EditAssignment /> : <Navigate to="/login" />}
         />
 
         <Route path="*" element={<Navigate to="/" />} />

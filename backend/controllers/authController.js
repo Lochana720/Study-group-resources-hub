@@ -1,6 +1,13 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import sendEmail from "../services/sendEmail.js";
+import crypto from "crypto";
+import {
+  getWelcomeEmailTemplate,
+  getPasswordResetTemplate,
+  getPasswordResetSuccessTemplate,
+} from "../utils/emailTemplates.js";
 
 const TOKEN_EXPIRE_SECONDS = 60 * 60 * 24; // 1 day
 
@@ -31,6 +38,11 @@ export const register = async (req, res) => {
 
     const token = generateToken(user._id);
 
+    const htmlMessage = getWelcomeEmailTemplate(user.name);
+    const textMessage = `Welcome to UniTask, ${user.name}!\n\nWe're absolutely thrilled to have you on board. UniTask is designed to help you organize your assignments, track priorities, and collaborate with your study groups effectively.\n\nTo get started, simply log in to your account.\n\nIf you have any questions or need assistance, our support team is always here to help.`;
+    
+    await sendEmail(user.email, "Welcome to UniTask!", htmlMessage, textMessage);
+
     res.status(201).json({
       user: { id: user._id, name: user.name, email: user.email },
       token,
@@ -60,6 +72,92 @@ export const login = async (req, res) => {
     });
   } catch (error) {
     console.error("Login Error:", error);
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+// FORGOT PASSWORD
+export const forgotPassword = async (req, res) => {
+  try {
+    const user = await User.findOne({ email: req.body.email });
+    if (!user)
+      return res.status(404).json({ message: "No user found with that email" });
+
+    // Generate token
+    const resetToken = crypto.randomBytes(20).toString("hex");
+
+    // Hash token and set to resetPasswordToken field
+    user.resetPasswordToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    // Set expire
+    user.resetPasswordExpire = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    await user.save();
+
+    // Create reset url
+    const resetUrl = `http://localhost:5173/reset-password/${resetToken}`;
+
+    const htmlMessage = getPasswordResetTemplate(resetUrl);
+    const textMessage = `Reset Your Password\n\nWe received a request to reset the password for your UniTask account. If you made this request, please go to the following link to choose a new password:\n\n${resetUrl}\n\nIf you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.`;
+
+    try {
+      await sendEmail(user.email, "Password Reset Request", htmlMessage, textMessage);
+      res.status(200).json({ message: "Email sent" });
+    } catch (err) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save();
+      return res.status(500).json({ message: "Email could not be sent" });
+    }
+  } catch (error) {
+    console.error("Forgot Password Error:", error);
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+// RESET PASSWORD
+export const resetPassword = async (req, res) => {
+  try {
+    // Get hashed token
+    const resetPasswordToken = crypto
+      .createHash("sha256")
+      .update(req.params.token)
+      .digest("hex");
+
+    const user = await User.findOne({
+      resetPasswordToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    });
+
+    if (!user)
+      return res
+        .status(400)
+        .json({ message: "Invalid token or Token expired" });
+
+    // Set new password
+    // Ensure new password is not the same as the current password
+    const isSamePassword = await bcrypt.compare(req.body.password, user.password);
+    if (isSamePassword) {
+      return res.status(400).json({ message: "New password cannot be the same as your current password" });
+    }
+
+    user.password = await bcrypt.hash(req.body.password, 10);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+
+    await user.save();
+
+    const htmlMessage = getPasswordResetSuccessTemplate(user.name);
+    const textMessage = `Password Reset Successful\n\nHi ${user.name},\n\nYour UniTask password has been successfully updated. You can now use your new password to log in to your account.\n\nIf you did not request this change, please contact our support team immediately to secure your account.`;
+    
+    await sendEmail(user.email, "Your Password Has Been Reset", htmlMessage, textMessage);
+
+    res.status(200).json({ message: "Password updated successfully" });
+  } catch (error) {
+    console.error("Reset Password Error:", error);
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };

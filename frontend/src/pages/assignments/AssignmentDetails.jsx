@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import api from "../utils/api";
+import api from "../../utils/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -20,6 +20,7 @@ export default function AssignmentDetails() {
   const [assignment, setAssignment] = useState(null);
   const [subtasks, setSubtasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [expandedSubtasks, setExpandedSubtasks] = useState(new Set());
 
   useEffect(() => {
     fetchAssignment();
@@ -35,6 +36,19 @@ export default function AssignmentDetails() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Toggle description visibility
+  const toggleDescription = (subtaskId) => {
+    setExpandedSubtasks((prev) => {
+      const next = new Set(prev);
+      if (next.has(subtaskId)) {
+        next.delete(subtaskId);
+      } else {
+        next.add(subtaskId);
+      }
+      return next;
+    });
   };
 
   // NEW: Toggle function for checking off subtasks
@@ -216,29 +230,55 @@ export default function AssignmentDetails() {
                   {subtasks.map((s) => (
                     <div
                       key={s._id}
-                      onClick={() => toggleSubtask(s._id, s.completed)}
-                      className={`group flex items-start gap-4 p-4 rounded-xl border transition-all duration-200 cursor-pointer ${
+                      className={`group flex flex-col p-4 rounded-xl border transition-all duration-200 ${
                         s.completed
                           ? "bg-slate-50 border-slate-200/60"
                           : "bg-white border-slate-200 hover:border-purple-300 hover:shadow-md hover:shadow-purple-50"
                       }`}
                     >
-                      <div className="mt-0.5 flex-shrink-0 transition-transform active:scale-75">
-                        {s.completed ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                        ) : (
-                          <Circle className="w-5 h-5 text-slate-300 group-hover:text-purple-400" />
+                      <div
+                        className="flex items-start justify-between w-full gap-4 cursor-pointer"
+                        onClick={() => toggleDescription(s._id)}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div
+                            className="mt-0.5 flex-shrink-0 transition-transform active:scale-75"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSubtask(s._id, s.completed);
+                            }}
+                          >
+                            {s.completed ? (
+                              <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                            ) : (
+                              <Circle className="w-5 h-5 text-slate-300 group-hover:text-purple-400" />
+                            )}
+                          </div>
+                          <span
+                            className={`text-sm sm:text-base font-medium transition-colors ${
+                              s.completed
+                                ? "line-through text-slate-400"
+                                : "text-slate-700 group-hover:text-purple-900"
+                            }`}
+                          >
+                            {s.title}
+                          </span>
+                        </div>
+                        {s.estimatedHours > 0 && (
+                          <div className="flex-shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-md border border-slate-200/50 mt-0.5 group-hover:border-purple-200 transition-colors">
+                            <Clock className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-500 transition-colors" />
+                            {s.estimatedHours}{" "}
+                            {s.estimatedHours === 1 ? "hr" : "hrs"}
+                          </div>
                         )}
                       </div>
-                      <span
-                        className={`text-sm sm:text-base font-medium transition-colors ${
-                          s.completed
-                            ? "line-through text-slate-400"
-                            : "text-slate-700 group-hover:text-purple-900"
-                        }`}
-                      >
-                        {s.title}
-                      </span>
+
+                      {/* Description Dropdown */}
+                      {expandedSubtasks.has(s._id) && s.subDescription && (
+                        <div className="mt-3 ml-9 text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100 animate-in slide-in-from-top-2 duration-200">
+                          {s.subDescription}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

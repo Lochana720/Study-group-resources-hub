@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../utils/api";
+import api from "../../utils/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, Trash2 } from "lucide-react";
+import { Calendar, Trash2, Plus } from "lucide-react";
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState([]);
@@ -94,9 +94,12 @@ export default function Assignments() {
         <h1 className="text-2xl font-bold">Assignments</h1>
         <button
           onClick={() => setOpen(true)}
-          className="bg-blue-600/90 text-white px-4 py-2 rounded"
+          className="group flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md shadow-purple-500/20 hover:shadow-lg hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all duration-300 active:scale-95"
         >
-          + Add Assignment
+          <div className="bg-white/20 p-1 rounded-md group-hover:rotate-90 transition-transform duration-300">
+            <Plus className="w-4 h-4" strokeWidth={3} />
+          </div>
+          Add Assignment
         </button>
       </div>
       {/* Assignment Cards */}
@@ -122,8 +125,21 @@ export default function Assignments() {
                 ? Math.floor(((a.completed || 0) / a.subtaskCount) * 100)
                 : 0;
 
-            // Check if overdue
-            const isOverdue = a.deadline && new Date(a.deadline) < new Date();
+            let statusDisplay = "In Progress";
+            let statusColor = "bg-blue-50 text-blue-700";
+
+            if (a.status === "Completed") {
+              statusDisplay = "Completed";
+              statusColor = "bg-emerald-100 text-emerald-700";
+            } else if (a.status === "Archived") {
+              statusDisplay = "Archived";
+              statusColor = "bg-slate-200 text-slate-700";
+            } else if (a.status === "Overdue") {
+              statusDisplay = "Overdue";
+              statusColor = "bg-red-100 text-red-700";
+            }
+
+            const isRedDate = a.status === "Overdue" || a.status === "Archived";
 
             return (
               <Card
@@ -164,18 +180,14 @@ export default function Assignments() {
                   <div className="flex items-center justify-between mt-2">
                     <Badge
                       variant="secondary"
-                      className={`text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 ${
-                        isOverdue
-                          ? "bg-red-100 text-red-700"
-                          : "bg-blue-50 text-blue-700"
-                      }`}
+                      className={`text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 ${statusColor}`}
                     >
-                      {isOverdue ? "Overdue" : "In Progress"}
+                      {statusDisplay}
                     </Badge>
 
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-100">
                       <Calendar
-                        className={`h-3.5 w-3.5 ${isOverdue ? "text-red-500" : "text-purple-500"}`}
+                        className={`h-3.5 w-3.5 ${isRedDate ? "text-red-500" : "text-purple-500"}`}
                       />
                       <span>
                         {a.deadline
@@ -216,9 +228,9 @@ export default function Assignments() {
       {/* Dialog */}
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white shadow-2xl rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-slate-200">
+          <div className="bg-white shadow-2xl rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-slate-200">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+            <div className="px-8 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <h2 className="text-xl font-semibold text-slate-800">
                 New Assignment
               </h2>

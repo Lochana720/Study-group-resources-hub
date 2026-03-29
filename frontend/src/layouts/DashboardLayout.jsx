@@ -12,6 +12,7 @@ import {
   Flame,
   LogOut,
   User,
+  TrendingUp,
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -62,6 +63,11 @@ const DashboardLayout = () => {
       path: "/priority",
     },
     { icon: <Users size={20} />, label: "Study Groups", path: "/groups" },
+    {
+      icon: <TrendingUp size={20} />,
+      label: "Skills Analysis",
+      path: "/skills-analysis",
+    },
   ];
 
   return (
