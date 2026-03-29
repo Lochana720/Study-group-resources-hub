@@ -10,6 +10,7 @@ import calendarRoutes from "./routes/calendarRoutes.js";
 import priorityRoutes from "./routes/priorityRoutes.js";
 import chatbotRoutes from "./routes/chatbotRoutes.js";
 import skillsAnalysisRoutes from "./skills-analysis/routes/skillsAnalysisRoutes.js";
+import studyRoutes from "./routes/studyRoutes.js";
 
 // Connect to Database
 connectDB();
@@ -28,6 +29,7 @@ app.use("/api/calendar", calendarRoutes);
 app.use("/api/priority", priorityRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/skills-analysis", skillsAnalysisRoutes);
+app.use("/api/study", studyRoutes);
 
 const PORT = process.env.PORT || 5000;
 

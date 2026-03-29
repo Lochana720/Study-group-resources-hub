@@ -21,6 +21,9 @@ import Assignments from "./pages/assignments/Assignments";
 import AssignmentDetails from "./pages/assignments/AssignmentDetails";
 import EditAssignment from "./pages/assignments/EditAssignment";
 
+import StudyMaterialsList from "./pages/StudyMaterials/StudyMaterialsList";
+import FlashcardView from "./pages/StudyMaterials/FlashcardView";
+
 function App() {
   const { user, loading } = useAuth();
 
@@ -56,6 +59,8 @@ function App() {
             path="/skills-analysis"
             element={<SkillsAnalysisDashboard />}
           />
+          <Route path="/study-materials" element={<StudyMaterialsList />} />
+          <Route path="/study-materials/:id" element={<FlashcardView />} />
         </Route>
 
         <Route
