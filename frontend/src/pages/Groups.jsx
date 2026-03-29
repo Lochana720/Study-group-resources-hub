@@ -1,382 +1,323 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import { 
-  Users, Plus, FolderOpen, Link as LinkIcon, 
-  CheckCircle, Circle, ArrowRight, Copy, Hash, MoreVertical, Trash2
+    Users, 
+    Plus, 
+    Search, 
+    MoreVertical, 
+    ArrowRight, 
+    Shield, 
+    User,
+    Loader2,
+    BookOpen,
+    Sparkles,
+    CheckSquare
 } from 'lucide-react';
+import api from '../utils/api';
+import toast from 'react-hot-toast';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Badge } from '../components/ui/badge';
 
-const API_URL = 'http://localhost:5000/api/groups';
+const Groups = () => {
+    const [groups, setGroups] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [newGroup, setNewGroup] = useState({ name: '', description: '' });
+    const [submitting, setSubmitting] = useState(false);
+    const [showJoinModal, setShowJoinModal] = useState(false);
+    const [joinCode, setJoinCode] = useState('');
+    const [joining, setJoining] = useState(false);
+    const navigate = useNavigate();
 
-const Groups = ({ user }) => {
-  const [groups, setGroups] = useState([]);
-  const [activeGroup, setActiveGroup] = useState(null);
-  
-  // Modal States
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showJoinModal, setShowJoinModal] = useState(false);
-  const [newGroupName, setNewGroupName] = useState('');
-  const [joinCode, setJoinCode] = useState('');
+    const fetchGroups = async () => {
+        try {
+            setLoading(true);
+            const { data } = await api.get('/groups');
+            setGroups(data.data);
+        } catch (error) {
+            toast.error('Failed to load groups');
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  // Task/Resource Input States
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newResourceTitle, setNewResourceTitle] = useState('');
-  const [newResourceLink, setNewResourceLink] = useState('');
-  const [loading, setLoading] = useState(false);
+    useEffect(() => {
+        fetchGroups();
+    }, []);
 
-  useEffect(() => {
-    if (user) fetchGroups();
-  }, [user]);
+    const handleCreateGroup = async (e) => {
+        e.preventDefault();
+        if (!newGroup.name.trim()) return toast.error('Group name is required');
+        
+        try {
+            setSubmitting(true);
+            const { data } = await api.post('/groups', newGroup);
+            toast.success('Group created successfully!');
+            setGroups([data.data, ...groups]);
+            setShowCreateModal(false);
+            setNewGroup({ name: '', description: '' });
+            navigate(`/groups/${data.data._id}`);
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to create group');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
-  const fetchGroups = async () => {
-    try {
-      const res = await axios.get(`${API_URL}/user/${user._id}`);
-      setGroups(res.data);
-      if (res.data.length > 0 && !activeGroup) {
-        setActiveGroup(res.data[0]);
-      }
-    } catch (err) {
-      console.error("Error fetching groups:", err);
+    const handleJoinByCode = async (e) => {
+        e.preventDefault();
+        if (!joinCode.trim()) return toast.error('Invite code is required');
+        
+        try {
+            setJoining(true);
+            const { data } = await api.post('/groups/join-by-code', { code: joinCode });
+            toast.success('Joined group successfully!');
+            setShowJoinModal(false);
+            setJoinCode('');
+            navigate(`/groups/${data.data._id}`);
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to join group');
+        } finally {
+            setJoining(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="flex h-[60vh] items-center justify-center">
+                <Loader2 className="w-10 h-10 text-indigo-600 animate-spin" />
+            </div>
+        );
     }
-  };
 
-  // --- ACTIONS ---
+    return (
+        <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+            {/* Header section */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-transparent py-4 mb-2">
+                <div>
+                    <h1 className="text-[28px] font-bold text-slate-800">Study Groups</h1>
+                    <p className="text-[14px] text-slate-500 mt-1">Collaborate, share resources, and track progress together</p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Button 
+                        variant="outline"
+                        onClick={() => setShowJoinModal(true)}
+                        className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200 rounded-[10px] px-5 py-2.5 flex items-center gap-2 font-medium shadow-sm transition-all"
+                    >
+                        <span>Join by Code</span>
+                    </Button>
+                    <Button 
+                        onClick={() => setShowCreateModal(true)}
+                        className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-5 py-2.5 flex items-center gap-2 font-medium shadow-sm transition-all"
+                    >
+                        <Plus size={18} />
+                        <span>Create Group</span>
+                    </Button>
+                </div>
+            </div>
 
-  const handleCreateGroup = async () => {
-    if (!newGroupName) return;
-    try {
-      await axios.post(API_URL, { name: newGroupName, userId: user._id });
-      setNewGroupName('');
-      setShowCreateModal(false);
-      fetchGroups();
-    } catch (err) {
-      alert("Failed to create group");
-    }
-  };
+            {/* Groups Grid */}
+            {groups.length === 0 ? (
+                <div className="bg-white rounded-3xl border-2 border-dashed border-gray-200 p-16 text-center">
+                    <div className="bg-indigo-50 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <Users className="w-10 h-10 text-indigo-600" />
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">No Study Groups Found</h3>
+                    <p className="text-gray-500 max-w-sm mx-auto mb-8">
+                        You haven't joined any groups yet. Start your collaborative journey by creating your first study group now!
+                    </p>
+                    <Button 
+                        variant="outline"
+                        onClick={() => setShowCreateModal(true)}
+                        className="border-indigo-600 text-indigo-600 hover:bg-indigo-50 rounded-xl"
+                    >
+                        Create Your First Group
+                    </Button>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {groups.map((group) => {
+                        const isAdmin = group.members.find(m => m.user._id === group.createdBy)?.user._id === group.createdBy; // Simplified for UI
+                        // Note: In real app, check against current user ID from AuthContext
+                        
+                        return (
+                            <div 
+                                key={group._id} 
+                                className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-indigo-100 transition-all duration-300 flex flex-col overflow-hidden"
+                            >
+                                <div className="p-6 flex flex-col h-full">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div className="w-12 h-12 rounded-xl bg-indigo-50 text-[rgb(85,74,228)] flex items-center justify-center">
+                                            <Users size={22} />
+                                        </div>
+                                        <Badge variant="outline" className={`px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200 font-medium text-xs rounded-full`}>
+                                            {group.createdBy === group.members[0].user._id ? 'Admin' : 'Member'}
+                                        </Badge>
+                                    </div>
+                                    <div className="mb-4">
+                                        <h3 className="text-lg font-bold text-slate-800 mb-1 line-clamp-1">
+                                            {group.name}
+                                        </h3>
+                                        <p className="text-slate-500 text-sm line-clamp-1 h-5">
+                                            {group.description || 'No description provided.'}
+                                        </p>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-2 mb-4 text-slate-500">
+                                        <Users size={16} />
+                                        <span className="text-sm">
+                                            {group.members.length} {group.members.length === 1 ? 'member' : 'members'}
+                                        </span>
+                                    </div>
 
-  const handleJoinGroup = async () => {
-    if (!joinCode) return;
-    try {
-      await axios.post(`${API_URL}/join`, { inviteCode: joinCode, userId: user._id });
-      setJoinCode('');
-      setShowJoinModal(false);
-      fetchGroups();
-    } catch (err) {
-      alert(err.response?.data?.message || "Join failed");
-    }
-  };
-
-  const handleAddTask = async () => {
-    if (!newTaskTitle) return;
-    try {
-      const res = await axios.post(`${API_URL}/${activeGroup._id}/tasks`, {
-        title: newTaskTitle,
-        assignedTo: user._id
-      });
-      setActiveGroup(res.data); 
-      setNewTaskTitle('');
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const moveTask = async (taskId, newStatus) => {
-    // Optimistic update
-    const updatedTasks = activeGroup.tasks.map(t => 
-      t._id === taskId ? { ...t, status: newStatus } : t
-    );
-    setActiveGroup({ ...activeGroup, tasks: updatedTasks });
-
-    await axios.put(`${API_URL}/${activeGroup._id}/tasks/${taskId}`, { status: newStatus });
-  };
-
-  const handleAddResource = async () => {
-    if (!newResourceTitle || !newResourceLink) return;
-    try {
-      const res = await axios.post(`${API_URL}/${activeGroup._id}/resources`, {
-        title: newResourceTitle,
-        link: newResourceLink,
-        addedBy: user._id
-      });
-      setActiveGroup(res.data);
-      setNewResourceTitle('');
-      setNewResourceLink('');
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  return (
-    <div className="flex flex-col md:flex-row h-[calc(100vh-100px)] gap-6">
-      
-      {/* --- LEFT SIDEBAR: GROUP LIST --- */}
-      <div className="w-full md:w-1/4 min-w-[250px] flex flex-col gap-4">
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
-          <h2 className="font-bold text-gray-700 mb-4 flex items-center gap-2">
-            <Users size={20} className="text-indigo-600" /> My Groups
-          </h2>
-          
-          <div className="flex-1 overflow-y-auto space-y-2 pr-2">
-            {groups.map(group => (
-              <div 
-                key={group._id}
-                onClick={() => setActiveGroup(group)}
-                className={`p-3 rounded-lg cursor-pointer transition flex items-center justify-between group ${
-                  activeGroup?._id === group._id 
-                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 font-medium' 
-                    : 'hover:bg-gray-50 text-gray-600 border border-transparent'
-                }`}
-              >
-                <span className="truncate">{group.name}</span>
-                {activeGroup?._id === group._id && <ArrowRight size={16} />}
-              </div>
-            ))}
-            {groups.length === 0 && (
-              <div className="text-center py-8 text-gray-400 text-sm">
-                No groups yet. Join or create one!
-              </div>
+                                    <div className="mt-auto pt-4 flex flex-col gap-2">
+                                        <div className="flex justify-between items-center text-[13px] text-slate-500">
+                                            <span className="flex items-center gap-1.5"><CheckSquare size={14} className="text-slate-400"/> Completion</span>
+                                            <span className="text-[rgb(85,74,228)] font-medium">0%</span>
+                                        </div>
+                                        <div className="h-1.5 w-full bg-slate-100 rounded-full mb-4">
+                                            <div className="h-full bg-[rgb(85,74,228)] rounded-full w-[0%]"></div>
+                                        </div>
+                                        <Button 
+                                            variant="outline"
+                                            onClick={() => navigate(`/groups/${group._id}`)}
+                                            className="w-full border-slate-200 text-[rgb(85,74,228)] hover:bg-slate-50 hover:text-[rgb(85,74,228)] bg-white rounded-xl shadow-sm tracking-wide text-sm h-11"
+                                        >
+                                            Open Group <ArrowRight size={16} className="ml-1" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
             )}
-          </div>
-          
-          <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col gap-2">
-            <button 
-              onClick={() => setShowCreateModal(true)}
-              className="w-full py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-lg hover:bg-indigo-700 transition flex items-center justify-center gap-2"
-            >
-              <Plus size={16} /> Create Group
-            </button>
-            <button 
-              onClick={() => setShowJoinModal(true)}
-              className="w-full py-2.5 bg-white border border-gray-300 text-gray-700 text-sm font-bold rounded-lg hover:bg-gray-50 transition flex items-center justify-center gap-2"
-            >
-              <Hash size={16} /> Join via Code
-            </button>
-          </div>
-        </div>
-      </div>
 
-      {/* --- RIGHT: ACTIVE GROUP DASHBOARD --- */}
-      <div className="flex-1 flex flex-col gap-6 overflow-hidden min-h-[500px]">
-        {activeGroup ? (
-          <>
-            {/* GROUP HEADER */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-                  {activeGroup.name}
-                  <span className="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full">
-                    {activeGroup.members.length} Members
-                  </span>
-                </h1>
-                <p className="text-gray-500 text-sm mt-1">Collaborate, share tasks, and track resources.</p>
-              </div>
-              
-              <div className="bg-gray-50 px-4 py-2 rounded-lg border border-gray-200 flex items-center gap-3">
-                <span className="text-xs font-bold text-gray-500 uppercase">Invite Code</span>
-                <span className="font-mono text-lg font-bold text-indigo-600 tracking-widest">{activeGroup.inviteCode}</span>
-                <button 
-                  onClick={() => {
-                    navigator.clipboard.writeText(activeGroup.inviteCode);
-                    alert("Code copied!");
-                  }} 
-                  className="text-gray-400 hover:text-indigo-600 transition"
-                  title="Copy Code"
-                >
-                  <Copy size={18} />
-                </button>
-              </div>
-            </div>
-
-            {/* CONTENT GRID */}
-            <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-0">
-              
-              {/* TASK BOARD */}
-              <div className="flex-1 bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col h-full">
-                <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2">
-                  <FolderOpen size={20} className="text-indigo-600" /> Shared Tasks
-                </h3>
-                
-                {/* Add Task Input */}
-                <div className="flex gap-2 mb-4">
-                  <input 
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
-                    placeholder="Add a new task..."
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleAddTask()}
-                  />
-                  <button 
-                    onClick={handleAddTask} 
-                    className="bg-indigo-600 text-white px-3 rounded-lg hover:bg-indigo-700 transition"
-                  >
-                    <Plus size={20} />
-                  </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto space-y-2 pr-2">
-                  {activeGroup.tasks.map(task => (
+            {/* Create Group Modal */}
+            {showCreateModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
                     <div 
-                      key={task._id} 
-                      className="p-3 border border-gray-100 rounded-lg flex items-center justify-between group hover:bg-gray-50 transition"
+                        className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200"
+                        onKeyDown={(e) => e.key === 'Escape' && setShowCreateModal(false)}
                     >
-                      <div className="flex items-center gap-3">
-                        <button 
-                          onClick={() => moveTask(task._id, task.status === 'Done' ? 'To Do' : 'Done')}
-                          className={`transition-colors ${
-                            task.status === 'Done' ? "text-green-500" : "text-gray-300 hover:text-indigo-500"
-                          }`}
-                        >
-                          {task.status === 'Done' ? <CheckCircle size={20} /> : <Circle size={20} />}
-                        </button>
-                        <span className={`text-sm ${task.status === 'Done' ? "line-through text-gray-400" : "text-gray-700"}`}>
-                          {task.title}
-                        </span>
-                      </div>
-                      <span className={`text-[10px] px-2 py-1 rounded font-bold uppercase ${
-                        task.status === 'Done' ? 'bg-green-100 text-green-700' : 'bg-orange-50 text-orange-600'
-                      }`}>
-                        {task.status}
-                      </span>
-                    </div>
-                  ))}
-                  {activeGroup.tasks.length === 0 && (
-                    <div className="text-center py-10 text-gray-400 text-sm italic">
-                      No tasks yet. Start collaborating!
-                    </div>
-                  )}
-                </div>
-              </div>
+                        <div className="p-8">
+                            <div className="flex justify-between items-center mb-6">
+                                <div className="bg-indigo-600 p-3 rounded-2xl text-white shadow-lg shadow-indigo-100">
+                                    <Users size={24} />
+                                </div>
+                                <button 
+                                    onClick={() => setShowCreateModal(false)}
+                                    className="p-2 hover:bg-gray-100 rounded-full text-gray-400 transition-colors"
+                                >
+                                    <MoreVertical size={20} />
+                                </button>
+                            </div>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Create Study Group</h2>
+                            <p className="text-gray-500 mb-8">Build a space to collaborate with your fellow students.</p>
 
-              {/* RESOURCES PANEL */}
-              <div className="w-full lg:w-1/3 bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col h-full">
-                <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2">
-                  <LinkIcon size={20} className="text-indigo-600" /> Resources
-                </h3>
-                
-                {/* Add Resource Form */}
-                <div className="space-y-3 mb-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
-                  <input 
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-xs focus:outline-indigo-500"
-                    placeholder="Resource Title (e.g. Slide Deck)"
-                    value={newResourceTitle}
-                    onChange={(e) => setNewResourceTitle(e.target.value)}
-                  />
-                  <input 
-                    className="w-full border border-gray-300 rounded px-3 py-2 text-xs focus:outline-indigo-500"
-                    placeholder="URL (https://...)"
-                    value={newResourceLink}
-                    onChange={(e) => setNewResourceLink(e.target.value)}
-                  />
-                  <button 
-                    onClick={handleAddResource} 
-                    className="w-full bg-white border border-gray-300 text-gray-700 text-xs font-bold py-2 rounded hover:bg-gray-100 transition shadow-sm"
-                  >
-                    Add Link
-                  </button>
-                </div>
-
-                <div className="flex-1 overflow-y-auto space-y-3 pr-2">
-                  {activeGroup.resources.map((res, i) => (
-                    <a 
-                      key={i} 
-                      href={res.link} 
-                      target="_blank" 
-                      rel="noreferrer"
-                      className="block p-3 border border-gray-100 rounded-lg hover:border-indigo-300 hover:shadow-sm transition bg-white group"
-                    >
-                      <div className="flex justify-between items-start">
-                        <div className="font-bold text-gray-700 text-sm truncate group-hover:text-indigo-600 transition">
-                          {res.title}
+                            <form onSubmit={handleCreateGroup} className="space-y-6">
+                                <div className="space-y-2">
+                                    <Label htmlFor="name" className="text-sm font-bold text-gray-700">Group Name</Label>
+                                    <Input 
+                                        id="name"
+                                        placeholder="E.g. Advanced Calculus Study Squad" 
+                                        className="rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 py-6"
+                                        value={newGroup.name}
+                                        onChange={(e) => setNewGroup({...newGroup, name: e.target.value})}
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="desc" className="text-sm font-bold text-gray-700">Short Description</Label>
+                                    <textarea 
+                                        id="desc"
+                                        rows="3"
+                                        placeholder="What is this group about?"
+                                        className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 p-4 text-sm resize-none outline-none border focus:ring-2"
+                                        value={newGroup.description}
+                                        onChange={(e) => setNewGroup({...newGroup, description: e.target.value})}
+                                    />
+                                </div>
+                                <div className="flex items-center gap-3 pt-4">
+                                    <Button 
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setShowCreateModal(false)}
+                                        className="flex-1 rounded-xl py-6 border-gray-200"
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button 
+                                        type="submit"
+                                        disabled={submitting}
+                                        className="flex-1 rounded-xl py-6 bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100"
+                                    >
+                                        {submitting ? (
+                                            <Loader2 className="w-5 h-5 animate-spin" />
+                                        ) : (
+                                            "Create Group"
+                                        )}
+                                    </Button>
+                                </div>
+                            </form>
                         </div>
-                        <LinkIcon size={12} className="text-gray-300 group-hover:text-indigo-400" />
-                      </div>
-                      <div className="text-xs text-gray-400 truncate mt-1">{res.link}</div>
-                    </a>
-                  ))}
-                  {activeGroup.resources.length === 0 && (
-                    <div className="text-center py-6 text-gray-400 text-xs">
-                      No resources added.
+                        <div className="bg-gray-50 p-6 px-8 border-t border-gray-100 flex items-center gap-3">
+                            <Shield className="w-5 h-5 text-gray-400" />
+                            <p className="text-[11px] text-gray-400 font-medium">
+                                As a creator, you will be designated as the <span className="text-indigo-600">Admin</span> of this group and can manage members and tasks.
+                            </p>
+                        </div>
                     </div>
-                  )}
                 </div>
-              </div>
+            )}
+            {/* Join Group Modal */}
+            {showJoinModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-8">
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Join Group by Code</h2>
+                            <p className="text-gray-500 mb-8">Enter the 6-character invite code shared by the group admin.</p>
 
-            </div>
-          </>
-        ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-gray-400 bg-white rounded-xl border border-dashed border-gray-300">
-            <Users size={48} className="mb-4 text-gray-200" />
-            <p className="text-lg font-medium text-gray-500">No Group Selected</p>
-            <p className="text-sm">Select a group from the sidebar or create a new one.</p>
-          </div>
-        )}
-      </div>
-
-      {/* --- CREATE MODAL --- */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-sm animate-in fade-in zoom-in duration-200">
-            <h3 className="font-bold text-xl mb-1 text-gray-800">Create New Group</h3>
-            <p className="text-gray-500 text-sm mb-4">Start a new team for your project.</p>
-            
-            <input 
-              className="w-full border border-gray-300 rounded-lg p-3 mb-6 focus:ring-2 focus:ring-indigo-500 outline-none"
-              placeholder="Group Name (e.g. ITPM Project)"
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              autoFocus
-            />
-            <div className="flex gap-3">
-              <button 
-                onClick={() => setShowCreateModal(false)} 
-                className="flex-1 py-2.5 text-gray-600 font-bold hover:bg-gray-100 rounded-lg transition"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={handleCreateGroup} 
-                className="flex-1 py-2.5 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 transition shadow-lg shadow-indigo-200"
-              >
-                Create Group
-              </button>
-            </div>
-          </div>
+                            <form onSubmit={handleJoinByCode} className="space-y-6">
+                                <div className="space-y-2">
+                                    <Label htmlFor="code" className="text-sm font-bold text-gray-700">Invite Code</Label>
+                                    <Input 
+                                        id="code"
+                                        placeholder="E.g. AX79P2" 
+                                        className="rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 py-6 text-center text-xl font-bold tracking-widest uppercase"
+                                        value={joinCode}
+                                        onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                                        maxLength={6}
+                                        required
+                                    />
+                                </div>
+                                <div className="flex items-center gap-3 pt-4">
+                                    <Button 
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setShowJoinModal(false)}
+                                        className="flex-1 rounded-xl py-6 border-gray-200"
+                                    >
+                                        Cancel
+                                    </Button>
+                                    <Button 
+                                        type="submit"
+                                        disabled={joining}
+                                        className="flex-1 rounded-xl py-6 bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100"
+                                    >
+                                        {joining ? <Loader2 className="w-5 h-5 animate-spin" /> : "Join Group"}
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
-      )}
-
-      {/* --- JOIN MODAL --- */}
-      {showJoinModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-sm animate-in fade-in zoom-in duration-200">
-            <h3 className="font-bold text-xl mb-1 text-gray-800">Join a Group</h3>
-            <p className="text-gray-500 text-sm mb-4">Enter the invite code shared by your peer.</p>
-            
-            <input 
-              className="w-full border border-gray-300 rounded-lg p-3 mb-6 focus:ring-2 focus:ring-green-500 outline-none uppercase font-mono tracking-widest text-center"
-              placeholder="AB12XY"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              autoFocus
-            />
-            <div className="flex gap-3">
-              <button 
-                onClick={() => setShowJoinModal(false)} 
-                className="flex-1 py-2.5 text-gray-600 font-bold hover:bg-gray-100 rounded-lg transition"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={handleJoinGroup} 
-                className="flex-1 py-2.5 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition shadow-lg shadow-green-200"
-              >
-                Join Group
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
-  );
+    );
 };
 
 export default Groups;
