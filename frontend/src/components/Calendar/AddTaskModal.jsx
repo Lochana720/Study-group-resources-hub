@@ -37,9 +37,16 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
           status: editEvent.status || ''
         });
       } else {
+        let initialDate = '';
+        if (selectedDate) {
+          const isPast = moment(selectedDate).isBefore(moment(), 'day');
+          if (!isPast) {
+            initialDate = moment(selectedDate).format('YYYY-MM-DD');
+          }
+        }
         setFormData({ 
           ...initialFormState, 
-          date: selectedDate ? moment(selectedDate).format('YYYY-MM-DD') : '' 
+          date: initialDate 
         });
       }
       setErrors({});
@@ -85,7 +92,14 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
       newErrors.date = "Date cannot be in the past";
     } else {
       const selectedDate = new Date(formData.date);
-      if (selectedDate < today) {
+      
+      let isDateChanged = true;
+      if (editEvent) {
+        const originalDate = moment(editEvent.start).format('YYYY-MM-DD');
+        isDateChanged = formData.date !== originalDate;
+      }
+
+      if (selectedDate < today && (!editEvent || isDateChanged)) {
         newErrors.date = "Date cannot be in the past";
       } else {
         // Max 3 tasks and 8 hours per day validation
