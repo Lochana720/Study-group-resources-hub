@@ -13,6 +13,7 @@ import {
   LogOut,
   User,
   TrendingUp,
+  BrainCircuit,
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -67,6 +68,11 @@ const DashboardLayout = () => {
       icon: <TrendingUp size={20} />,
       label: "Skills Analysis",
       path: "/skills-analysis",
+    },
+    {
+      icon: <BrainCircuit size={20} />,
+      label: "Flashcards",
+      path: "/study-materials",
     },
   ];
 
