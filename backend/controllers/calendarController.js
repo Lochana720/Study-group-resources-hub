@@ -29,6 +29,30 @@ export const createTask = async (req, res) => {
       estimatedHours,
     } = req.body;
 
+    const taskDate = new Date(date);
+    const startOfDay = new Date(taskDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(taskDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const existingTasks = await CalendarTask.find({
+      userId: req.user._id,
+      date: { $gte: startOfDay, $lte: endOfDay }
+    });
+
+    const totalHours = existingTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0);
+    const newHours = parseFloat(estimatedHours) || 0;
+
+    if (existingTasks.length >= 3) {
+      return res.status(400).json({ message: "You cannot add more than 3 assignments to one day" });
+    }
+
+    if (totalHours + newHours > 8) {
+      return res.status(400).json({ 
+        message: `This task will exceed the 8h daily limit (Current: ${totalHours}h). Total would be ${totalHours + newHours}h.` 
+      });
+    }
+
     const task = new CalendarTask({
       userId: req.user._id,
       title,
@@ -79,6 +103,32 @@ export const updateTask = async (req, res) => {
     if (task) {
       if (task.userId.toString() !== req.user._id.toString()) {
         return res.status(401).json({ message: "Not authorized" });
+      }
+
+      const targetDate = req.body.date || task.date;
+      const taskDate = new Date(targetDate);
+      const startOfDay = new Date(taskDate);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(taskDate);
+      endOfDay.setHours(23, 59, 59, 999);
+
+      const existingTasks = await CalendarTask.find({
+        userId: req.user._id,
+        date: { $gte: startOfDay, $lte: endOfDay },
+        _id: { $ne: task._id }
+      });
+
+      const totalHours = existingTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0);
+      const updatedHours = req.body.estimatedHours !== undefined ? (parseFloat(req.body.estimatedHours) || 0) : task.estimatedHours;
+
+      if (existingTasks.length >= 3) {
+        return res.status(400).json({ message: "You cannot add more than 3 assignments to one day" });
+      }
+
+      if (totalHours + updatedHours > 8) {
+        return res.status(400).json({ 
+          message: `This task update will exceed the 8h daily limit (Current: ${totalHours}h). Total would be ${totalHours + updatedHours}h.` 
+        });
       }
 
       task.title = req.body.title || task.title;

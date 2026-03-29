@@ -88,14 +88,19 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
       if (selectedDate < today) {
         newErrors.date = "Date cannot be in the past";
       } else {
-        // Max 3 tasks per day validation
+        // Max 3 tasks and 8 hours per day validation
         const tasksOnDate = events.filter(e => {
           if (editEvent && e.id === editEvent.id) return false;
           return moment(e.start).format('YYYY-MM-DD') === formData.date;
         });
         
+        const totalExistingHours = tasksOnDate.reduce((sum, e) => sum + (e.estimatedHours || 0), 0);
+        const newTaskHours = parseFloat(formData.estimatedHours) || 0;
+
         if (tasksOnDate.length >= 3) {
           newErrors.date = "You cannot add more than 3 assignments to one day";
+        } else if (totalExistingHours + newTaskHours > 8) {
+          newErrors.date = `This task will exceed the 8h daily limit (Current: ${totalExistingHours}h). Total would be ${totalExistingHours + newTaskHours}h.`;
         }
       }
     }

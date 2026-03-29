@@ -1,8 +1,0 @@
-fix(calendar): resolve UI bugs and add title form validation
-
-- Added empty state message to Calendar Page
-- Add Task Form now clears correctly upon successful submission
-- Fixed Add Task Form date pre-filling when clicking calendar slot
-- Implemented Task Detail Model Edit support and explicit Close button
-- Added float parsing for Daily Workload Bar to accurately calculate hours
-- Improved Add Task Modal and CalendarTask model to reject fully numeric titles
