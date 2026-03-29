@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
+import NotificationBell from "../components/NotificationBell";
 
 const DashboardLayout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -147,9 +148,7 @@ const DashboardLayout = () => {
 
           {/* RIGHT SIDE */}
           <div className="relative flex items-center gap-4">
-            <button className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-full">
-              <Bell size={20} />
-            </button>
+            <NotificationBell />
 
             {/* PROFILE ICON */}
             <button

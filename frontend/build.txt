@@ -1,0 +1,87 @@
+﻿
+> frontend@0.0.0 build
+> vite build
+
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32mΓ£ô[39m 1 modules transformed.
+node.exe : [31mΓ£ù[39m 
+Build failed in 44ms
+At line:1 char:1
++ & "C:\Program 
+Files\nodejs/node.exe" 
+"C:\Program 
+Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo        
+      : NotSpecified: (  
+  [31mΓ£ù[39m Build fa   
+ iled in 44ms:String)     
+[], RemoteException
+    + FullyQualifiedError 
+   Id : NativeCommandErr  
+  or
+ 
+[31merror during build:
+[31m[vite:build-html] 
+src/main.jsx (8:2): 
+Expression expected (Note 
+that you need plugins to 
+import files that are not 
+JavaScript)[31m
+file: [36mC:/Users/HP/Des
+ktop/dead/ITPM-Project/fro
+ntend/src/main.jsx:8:2 (C:
+/Users/HP/Desktop/dead/ITP
+M-Project/frontend/index.h
+tml)[31m
+[33m
+ 6: 
+ 7: createRoot(document.ge
+tElementById("root")).rend
+er(
+ 8:   <React.StrictMode>
+      ^
+ 9:     <AuthProvider>
+10:       <App />
+[31m
+    at getRollupError (fil
+e:///C:/Users/HP/Desktop/d
+ead/ITPM-Project/frontend/
+node_modules/rollup/dist/e
+s/shared/parseAst.js:402:4
+1)
+    at 
+ParseError.initialise (fil
+e:///C:/Users/HP/Desktop/d
+ead/ITPM-Project/frontend/
+node_modules/rollup/dist/e
+s/shared/node-entry.js:144
+65:28)
+    at convertNode (file:/
+//C:/Users/HP/Desktop/dead
+/ITPM-Project/frontend/nod
+e_modules/rollup/dist/es/s
+hared/node-entry.js:16437:
+10)
+    at convertProgram (fil
+e:///C:/Users/HP/Desktop/d
+ead/ITPM-Project/frontend/
+node_modules/rollup/dist/e
+s/shared/node-entry.js:156
+77:12)
+    at Module.setSource (f
+ile:///C:/Users/HP/Desktop
+/dead/ITPM-Project/fronten
+d/node_modules/rollup/dist
+/es/shared/node-entry.js:1
+7392:24)
+    at async ModuleLoader.
+addModuleSource (file:///C
+:/Users/HP/Desktop/dead/IT
+PM-Project/frontend/node_m
+odules/rollup/dist/es/shar
+ed/node-entry.js:21474:13)
+[39m

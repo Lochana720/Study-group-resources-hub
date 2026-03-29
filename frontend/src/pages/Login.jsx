@@ -124,7 +124,7 @@ function ForgotPasswordModal({ onClose }) {
 
 /* ================= LOGIN PAGE ================= */
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
@@ -145,10 +145,13 @@ export default function LoginPage() {
       login({
         user: res.data.user,
         token: res.data.token,
-        expiresAt: Date.now() + res.data.expiresIn * 1000,
+        expiresAt: Date.now() + (res.data.expiresIn ? res.data.expiresIn * 1000 : 86400000),
       });
 
-      navigate("/dashboard");
+      // Handle redirection after login
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get("redirect") || "/dashboard";
+      window.location.href = redirectTo;
     } catch (err) {
       setError(err.response?.data?.message || "Login failed. Please check your credentials.");
     } finally {

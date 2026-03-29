@@ -1,0 +1,40 @@
+/Users/HP/Desktop/dead/ITP
+M-Project/frontend/index.h
+tml)[31m
+[33m
+ 6: 
+ 7: createRoot(document.ge
+tElementById("root")).rend
+er(
+ 8:   <React.StrictMode>
+      ^
+ 9:     <AuthProvider>
+10:       <App />
+[31m
+    at getRollupError (fil
+e:///C:/Users/HP/Desktop/d
+ead/ITPM-Project/frontend/
+node_modules/rollup/dist/e
+s/shared/parseAst.js:402:4
+1)
+    at 
+ParseError.initialise (fil
+e:///C:/Users/HP/Desktop/d
+ead/ITPM-Project/frontend/
+node_modules/rollup/dist/e
+s/shared/node-entry.js:144
+65:28)
+    at convertNode (file:/
+//C:/Users/HP/Desktop/dead
+/ITPM-Project/frontend/nod
+e_modules/rollup/dist/es/s
+hared/node-entry.js:16437:
+10)
+    at convertProgram (fil
+e:///C:/Users/HP/Desktop/d
+ead/ITPM-Project/frontend/
+node_modules/rollup/dist/e
+s/shared/node-entry.js:156
+77:12)
+    at Module.setSource (f
+ile:///C:/Users/HP/Desktop
