@@ -80,6 +80,8 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
       newErrors.title = "Title is required (minimum 3 characters)";
     } else if (!/[a-zA-Z]/.test(formData.title.trim())) {
       newErrors.title = "Title must contain at least one letter";
+    } else if (/(.)\1{2,}/.test(formData.title.trim())) {
+      newErrors.title = "Title contains too many repeating characters";
     }
 
     // Subject validation
