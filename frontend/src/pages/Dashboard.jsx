@@ -96,9 +96,9 @@ const Dashboard = ({ user }) => {
   return (
     <div className="w-full space-y-8 pb-8">
       {/* Welcome Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-indigo-700 via-purple-700 to-indigo-900 rounded-3xl p-8 md:p-10 text-white shadow-xl">
+      <div className="relative overflow-hidden bg-gradient-to-br from-indigo-700 via-blue-700 to-indigo-900 rounded-3xl p-8 md:p-10 text-white shadow-xl">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white/10 blur-3xl rounded-full"></div>
-        <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-48 h-48 bg-purple-500/20 blur-3xl rounded-full"></div>
+        <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-48 h-48 bg-blue-500/20 blur-3xl rounded-full"></div>
 
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
           <div className="space-y-2">

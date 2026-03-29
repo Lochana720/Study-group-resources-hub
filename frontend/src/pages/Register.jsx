@@ -24,19 +24,29 @@ import {
 function StrengthBar({ password }) {
   if (!password) return null;
 
+  const commonPasswords = ["123456", "password", "qwerty", "abc123"];
+
   let score = 0;
 
-  if (password.length >= 6) score++;
-  if (password.length >= 10) score++; // length matters
-  if (/[A-Z]/.test(password)) score++;
-  if (/\d/.test(password)) score++;
-  if (/[^A-Za-z0-9]/.test(password)) score++;
+  // 🚫 Common password check
+  if (commonPasswords.includes(password.toLowerCase())) {
+    score = 1;
+  } else {
+    // ✅ Length (MOST IMPORTANT)
+    if (password.length >= 8) score = 2;
+    if (password.length >= 12) score = 3;
 
-  // Clamp score to max 4 (for UI bars)
-  score = Math.min(score, 4);
+    // ✅ Extra signals (minor weight)
+    if (/[A-Z]/.test(password)) score++;
+    if (/\d/.test(password)) score++;
+    if (/[^A-Za-z0-9]/.test(password)) score++;
+  }
+
+  // Normalize score to 1–4
+  score = Math.min(Math.max(score, 1), 4);
 
   const levels = [
-    { label: "Weak", color: "bg-destructive" },
+    { label: "Weak", color: "bg-red-500" },
     { label: "Fair", color: "bg-orange-400" },
     { label: "Good", color: "bg-yellow-400" },
     { label: "Strong", color: "bg-green-500" },
@@ -52,7 +62,7 @@ function StrengthBar({ password }) {
           <div
             key={i}
             className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-              i < score ? current.color : "bg-muted"
+              i < score ? current.color : "bg-gray-200"
             }`}
           />
         ))}
@@ -68,7 +78,7 @@ function StrengthBar({ password }) {
               : "text-red-600"
         }`}
       >
-        {current?.label || "Weak"} password
+        {current.label} password
       </span>
     </div>
   );
@@ -82,18 +92,32 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSignup = async (e) => {
     e.preventDefault();
 
-    const passwordRegex =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
-    if (!passwordRegex.test(password)) {
-      setError(
-        "Password must be at least 8 characters long, include an uppercase letter, a lowercase letter, a number, and a special character.",
-      );
+    if (!name.trim() || name.trim().length < 2) {
+      setError("Please enter a valid full name (at least 2 characters).");
+      return;
+    }
+
+    if (!email || !/\S+@\S+\.\S+/.test(email)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    const commonPasswords = ["123456", "password", "qwerty", "abc123"];
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    if (commonPasswords.includes(password.toLowerCase())) {
+      setError("This password is too common. Please choose a stronger one.");
       return;
     }
 
@@ -207,13 +231,24 @@ export default function RegisterPage() {
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   placeholder="Create a strong password"
                   onChange={(e) => setPassword(e.target.value)}
                   className="h-12 rounded-xl pl-10 pr-11"
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
               </div>
               <StrengthBar password={password} />
             </div>

@@ -4,15 +4,19 @@ import api from "../../utils/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, Trash2, Plus } from "lucide-react";
+import { Calendar, Trash2, Plus, Search, Filter, X } from "lucide-react";
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState([]);
   const [open, setOpen] = useState(false);
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+
   const [description, setDescription] = useState("");
   const [aiData, setAiData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -32,6 +36,7 @@ export default function Assignments() {
 
   const generateAI = async () => {
     setLoading(true);
+    setError("");
     try {
       const res = await api.post("/assignments/ai-breakdown", {
         description,
@@ -39,18 +44,24 @@ export default function Assignments() {
       setAiData(res.data);
     } catch (err) {
       console.error("AI Breakdown failed", err);
-      alert("AI Breakdown failed. Please try again.");
+      setError("AI Breakdown failed. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   const saveAssignment = async () => {
+    if (!aiData.deadline) {
+      setError("Deadline is required to save the assignment.");
+      return;
+    }
+    setError("");
+
     const payload = {
       title: aiData.title,
       course: aiData.course,
       aiDescription: aiData.aiDescription,
-      deadline: aiData.deadline ?? null,
+      deadline: aiData.deadline,
       totalEstimatedHours: aiData.totalEstimatedHours,
       realisticDays: aiData.realisticDays,
       subtasks: aiData.subtasks,
@@ -63,9 +74,10 @@ export default function Assignments() {
       setOpen(false);
       setAiData(null);
       setDescription("");
+      setError("");
     } catch (err) {
       console.error("Failed to save assignment", err);
-      alert("Failed to save assignment. Please check inputs or try again.");
+      setError("Failed to save assignment. Please check inputs or try again.");
     } finally {
       setLoading(false);
     }
@@ -87,14 +99,160 @@ export default function Assignments() {
     }
   };
 
+  const resetFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("All");
+  };
+
+  const filteredAssignments = assignments.filter((a) => {
+    let statusDisplay = "In Progress";
+    if (a.status === "Completed") statusDisplay = "Completed";
+    else if (a.status === "Archived") statusDisplay = "Archived";
+    else if (a.status === "Overdue") statusDisplay = "Overdue";
+
+    const matchesSearch =
+      a.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      a.course?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus =
+      statusFilter === "All" || statusDisplay === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const renderAssignmentCard = (a) => {
+    const progressPercent =
+      a.subtaskCount > 0
+        ? Math.floor(((a.completed || 0) / a.subtaskCount) * 100)
+        : 0;
+
+    let statusDisplay = "In Progress";
+    let statusColor = "bg-blue-50 text-blue-700";
+
+    if (a.status === "Completed") {
+      statusDisplay = "Completed";
+      statusColor = "bg-emerald-100 text-emerald-700";
+    } else if (a.status === "Archived") {
+      statusDisplay = "Archived";
+      statusColor = "bg-slate-200 text-slate-700";
+    } else if (a.status === "Overdue") {
+      statusDisplay = "Overdue";
+      statusColor = "bg-red-100 text-red-700";
+    }
+
+    const isRedDate = a.status === "Overdue" || a.status === "Archived";
+
+    return (
+      <Card
+        key={a._id}
+        onClick={() => navigate(`/assignments/${a._id}`)}
+        className="group relative overflow-hidden border border-slate-200 bg-white transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-blue-300 flex flex-col cursor-pointer"
+      >
+        <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              deleteAssignment(a._id);
+            }}
+            className="p-1.5 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white rounded-full transition-colors shadow-sm"
+            title="Delete Assignment"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <CardHeader className="pb-2 pt-4 px-4">
+          <div className="pr-6">
+            <CardTitle className="text-base font-bold text-slate-800 line-clamp-1 group-hover:text-blue-700 transition-colors">
+              {a.title}
+            </CardTitle>
+            <p className="text-xs font-medium text-slate-500 mt-0.5 line-clamp-1">
+              {a.course}
+            </p>
+          </div>
+        </CardHeader>
+
+        <CardContent className="px-4 pb-4 flex-1 flex flex-col justify-between space-y-4">
+          <div className="flex items-center justify-between mt-1">
+            <Badge
+              variant="secondary"
+              className={`text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 ${statusColor}`}
+            >
+              {statusDisplay}
+            </Badge>
+
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
+              <Calendar
+                className={`h-3 w-3 ${isRedDate ? "text-red-500" : "text-blue-500"}`}
+              />
+              <span>
+                {a.deadline
+                  ? new Date(a.deadline).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                    })
+                  : "No Date"}
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100">
+            <div className="flex justify-between items-end text-[10px] font-bold mb-1.5">
+              <span className="text-slate-500 uppercase tracking-wider">
+                Progress
+              </span>
+              <span className="text-blue-700">{progressPercent}%</span>
+            </div>
+            <Progress
+              value={progressPercent}
+              className="h-1.5 bg-slate-100 [&>div]:bg-blue-600"
+            />
+            <p className="text-[10px] text-slate-400 mt-1.5 font-medium">
+              {a.completed || 0} of {a.subtaskCount} subtasks
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  const renderAssignmentGroup = (title, statusDisplay, colorClass, dotColor) => {
+    const group = filteredAssignments.filter((a) => {
+      let sd = "In Progress";
+      if (a.status === "Completed") sd = "Completed";
+      else if (a.status === "Archived") sd = "Archived";
+      else if (a.status === "Overdue") sd = "Overdue";
+      return sd === statusDisplay;
+    });
+
+    if (group.length === 0) return null;
+
+    return (
+      <div className="mb-8 last:mb-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="flex items-center gap-2 mb-4">
+          <div className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
+          <h2 className={`text-lg font-bold ${colorClass}`}>{title}</h2>
+          <Badge
+            variant="secondary"
+            className="ml-2 bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+          >
+            {group.length}
+          </Badge>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {group.map(renderAssignmentCard)}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Assignments</h1>
         <button
-          onClick={() => setOpen(true)}
-          className="group flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md shadow-purple-500/20 hover:shadow-lg hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all duration-300 active:scale-95"
+          onClick={() => { setOpen(true); setError(""); }}
+          className="group flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/40 hover:-translate-y-0.5 transition-all duration-300 active:scale-95"
         >
           <div className="bg-white/20 p-1 rounded-md group-hover:rotate-90 transition-transform duration-300">
             <Plus className="w-4 h-4" strokeWidth={3} />
@@ -102,126 +260,77 @@ export default function Assignments() {
           Add Assignment
         </button>
       </div>
+
+      {/* Filter Section */}
+      <div className="flex flex-col sm:flex-row gap-4 mb-2">
+        <div className="flex-1 relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+          <input
+            type="text"
+            placeholder="Search assignments..."
+            className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all shadow-sm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-wrap sm:flex-nowrap gap-4">
+          <div className="relative flex-1 sm:flex-none">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <select
+              className="appearance-none w-full sm:w-auto pl-9 pr-8 py-2.5 border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 outline-none text-sm shadow-sm cursor-pointer"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">All Statuses</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Overdue">Overdue</option>
+              <option value="Archived">Archived</option>
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+              <svg
+                className="fill-current h-4 w-4"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 20 20"
+              >
+                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+              </svg>
+            </div>
+          </div>
+          {(searchQuery || statusFilter !== "All") && (
+            <button
+              onClick={resetFilters}
+              className="flex items-center justify-center gap-1.5 px-4 py-2.5 text-slate-500 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-700 transition-colors text-sm font-semibold shadow-sm w-full sm:w-auto shrink-0"
+              title="Reset Filters"
+            >
+              <X size={16} strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Assignment Cards */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16">
-          <div className="w-8 h-8 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mb-4"></div>
+          <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
           <p className="text-slate-500 font-medium animate-pulse">
             Loading assignments...
           </p>
         </div>
-      ) : assignments.length === 0 ? (
+      ) : filteredAssignments.length === 0 ? (
         <div className="text-center py-16 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
           <p className="text-slate-500 font-medium">
-            No assignments yet. Time to relax or create one!
+            {assignments.length === 0
+              ? "No assignments yet. Time to relax or create one!"
+              : "No assignments match your filters."}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {assignments.map((a) => {
-            // Calculate progress percentage securely
-            const progressPercent =
-              a.subtaskCount > 0
-                ? Math.floor(((a.completed || 0) / a.subtaskCount) * 100)
-                : 0;
-
-            let statusDisplay = "In Progress";
-            let statusColor = "bg-blue-50 text-blue-700";
-
-            if (a.status === "Completed") {
-              statusDisplay = "Completed";
-              statusColor = "bg-emerald-100 text-emerald-700";
-            } else if (a.status === "Archived") {
-              statusDisplay = "Archived";
-              statusColor = "bg-slate-200 text-slate-700";
-            } else if (a.status === "Overdue") {
-              statusDisplay = "Overdue";
-              statusColor = "bg-red-100 text-red-700";
-            }
-
-            const isRedDate = a.status === "Overdue" || a.status === "Archived";
-
-            return (
-              <Card
-                key={a._id}
-                onClick={() => navigate(`/assignments/${a._id}`)}
-                className="group relative overflow-hidden border border-slate-200 bg-white transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:border-purple-300 flex flex-col cursor-pointer"
-              >
-                {/* Delete Button (Appears on Hover) */}
-                <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevents the card's onClick (navigation) from firing
-                      deleteAssignment(a._id);
-                      console.log("Delete clicked for", a._id);
-                    }}
-                    className="p-2 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white rounded-full transition-colors shadow-sm"
-                    title="Delete Assignment"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <CardHeader className="pb-2 pt-6 px-6">
-                  <div className="pr-8">
-                    {" "}
-                    {/* Padding right prevents text overlapping the delete button */}
-                    <CardTitle className="text-lg font-bold text-slate-800 line-clamp-1 group-hover:text-purple-700 transition-colors">
-                      {a.title}
-                    </CardTitle>
-                    <p className="text-sm font-medium text-slate-500 mt-1 line-clamp-1">
-                      {a.course}
-                    </p>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="px-6 pb-6 flex-1 flex flex-col justify-between space-y-5">
-                  {/* Status & Date Row */}
-                  <div className="flex items-center justify-between mt-2">
-                    <Badge
-                      variant="secondary"
-                      className={`text-[10px] uppercase tracking-wider font-bold px-2.5 py-1 ${statusColor}`}
-                    >
-                      {statusDisplay}
-                    </Badge>
-
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-100">
-                      <Calendar
-                        className={`h-3.5 w-3.5 ${isRedDate ? "text-red-500" : "text-purple-500"}`}
-                      />
-                      <span>
-                        {a.deadline
-                          ? new Date(a.deadline).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                            })
-                          : "No Date"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Progress Section */}
-                  <div className="pt-4 border-t border-slate-100">
-                    <div className="flex justify-between items-end text-xs font-bold mb-2">
-                      <span className="text-slate-500 uppercase tracking-wider text-[10px]">
-                        Progress
-                      </span>
-                      <span className="text-purple-700">
-                        {progressPercent}%
-                      </span>
-                    </div>
-                    <Progress
-                      value={progressPercent}
-                      className="h-2 bg-slate-100 [&>div]:bg-purple-600"
-                    />
-                    <p className="text-[11px] text-slate-400 mt-2 font-medium">
-                      {a.completed || 0} of {a.subtaskCount} subtasks completed
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div className="space-y-4 mt-4">
+          {renderAssignmentGroup("Overdue", "Overdue", "text-red-700", "bg-red-500")}
+          {renderAssignmentGroup("In Progress", "In Progress", "text-blue-700", "bg-blue-500")}
+          {renderAssignmentGroup("Completed", "Completed", "text-emerald-700", "bg-emerald-500")}
+          {renderAssignmentGroup("Archived", "Archived", "text-slate-700", "bg-slate-400")}
         </div>
       )}
 
@@ -235,7 +344,7 @@ export default function Assignments() {
                 New Assignment
               </h2>
               <button
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); setError(""); }}
                 className="text-slate-400 hover:text-slate-600 transition-colors"
               >
                 ✕
@@ -250,7 +359,7 @@ export default function Assignments() {
                     Description
                   </label>
                   <textarea
-                    className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none transition-all min-h-[120px] bg-slate-50"
+                    className="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all min-h-[120px] bg-slate-50"
                     placeholder="Describe your assignment goals..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -260,7 +369,7 @@ export default function Assignments() {
                 <button
                   onClick={generateAI}
                   disabled={loading}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-medium px-6 py-2.5 rounded-lg transition-all active:scale-95 disabled:opacity-70"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-lg transition-all active:scale-95 disabled:opacity-70"
                 >
                   {loading ? (
                     <>
@@ -326,12 +435,15 @@ export default function Assignments() {
 
                     <div className="flex flex-col">
                       <label className="text-xs text-slate-500 font-medium uppercase tracking-tight mb-1">
-                        Deadline
+                        Deadline <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="date"
-                        className="bg-transparent text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-purple-500 rounded px-1 transition-all cursor-pointer"
-                        value={aiData.deadline}
+                        required
+                        className={`bg-transparent text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 rounded px-1 transition-all cursor-pointer ${
+                          !aiData.deadline ? "text-red-500 border border-red-300" : "text-slate-800"
+                        }`}
+                        value={aiData.deadline || ""}
                         onChange={(e) =>
                           setAiData({ ...aiData, deadline: e.target.value })
                         }
@@ -348,7 +460,7 @@ export default function Assignments() {
                       {aiData.subtasks.map((task, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg group hover:border-purple-200 transition-colors"
+                          className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg group hover:border-blue-200 transition-colors"
                         >
                           <input
                             className="flex-1 text-sm bg-transparent outline-none"
@@ -394,21 +506,28 @@ export default function Assignments() {
               )}
 
               {/* Footer Actions */}
-              <div className="flex justify-end items-center gap-4 mt-10 pt-6 border-t border-slate-100">
-                <button
-                  onClick={() => setOpen(false)}
-                  className="text-sm font-medium text-slate-600 hover:text-slate-800"
-                >
-                  Cancel
-                </button>
-                {aiData && (
-                  <button
-                    onClick={saveAssignment}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-medium shadow-lg shadow-emerald-200 transition-all active:scale-95"
-                  >
-                    Save Assignment
-                  </button>
+              <div className="flex flex-col gap-2 mt-10 pt-6 border-t border-slate-100">
+                {error && (
+                  <div className="flex justify-end w-full">
+                    <p className="text-sm text-red-500 font-medium bg-red-50 px-3 py-1.5 rounded-md border border-red-100">{error}</p>
+                  </div>
                 )}
+                <div className="flex justify-end items-center gap-4">
+                  <button
+                    onClick={() => { setOpen(false); setError(""); }}
+                    className="text-sm font-medium text-slate-600 hover:text-slate-800"
+                  >
+                    Cancel
+                  </button>
+                  {aiData && (
+                    <button
+                      onClick={saveAssignment}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-medium shadow-lg shadow-emerald-200 transition-all active:scale-95"
+                    >
+                      Save Assignment
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
