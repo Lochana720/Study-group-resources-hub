@@ -168,10 +168,10 @@ export default function RegisterPage() {
 
       {/* Logo */}
       <Link to="/" className="relative mb-10 flex items-center gap-3 group">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-600 shadow-lg shadow-primary/20 transition-transform group-hover:scale-105">
           <BookOpen className="h-5 w-5 text-primary-foreground" />
         </div>
-        <span className="text-2xl font-bold tracking-tight">UniTask</span>
+        <span className="text-3xl font-black text-foreground tracking-tight">Uni<span className="text-primary">Task</span></span>
       </Link>
 
       {/* Card */}
