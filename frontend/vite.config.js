@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [react({ include: /\.(js|jsx|ts|tsx)$/ })],
   esbuild: {
     loader: "jsx",
-    include: /src\/.*\.js$/,
+    include: /src\/.*\.[tj]sx?$/,
     exclude: [],
   },
   resolve: {
