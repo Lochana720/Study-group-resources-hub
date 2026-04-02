@@ -12,7 +12,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
 import ResetPassword from "./pages/ResetPassword";
-import Calendar from "./pages/Calendar/CalendarPage";
+import Calendar from "./pages/Calendar";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
 import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
