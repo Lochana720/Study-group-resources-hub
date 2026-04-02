@@ -21,8 +21,15 @@ import {
   toDateKey,
 } from "../utils/studyTasks";
 import calendarApi from "../api/calendarApi";
+import { DndProvider, useDrag, useDrop } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
+import Toast from "../components/ui/Toast";
 
 const taskTypes = ["deadline", "lab", "meeting", "exam"];
+
+const ItemTypes = {
+  TASK: "task",
+};
 
 const getTodayDateKey = () => toDateKey(new Date());
 
@@ -49,6 +56,9 @@ const Calendar = () => {
   const [formData, setFormData] = useState(getDefaultFormData(new Date()));
   const [errors, setErrors] = useState({});
   const [formBannerError, setFormBannerError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterType, setFilterType] = useState("all");
+  const [toast, setToast] = useState(null);
 
   const fetchTasks = async () => {
     try {
@@ -76,6 +86,12 @@ const Calendar = () => {
 
   const tasksByDate = useMemo(() => {
     return tasks.reduce((accumulator, task) => {
+      // Apply filters
+      const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesType = filterType === "all" || task.type === filterType;
+
+      if (!matchesSearch || !matchesType) return accumulator;
+
       const key = task.date;
       if (!accumulator[key]) {
         accumulator[key] = [];
@@ -83,7 +99,7 @@ const Calendar = () => {
       accumulator[key].push(task);
       return accumulator;
     }, {});
-  }, [tasks]);
+  }, [tasks, searchQuery, filterType]);
 
   const getDaysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
   const getFirstDayOfMonth = (year, month) => new Date(year, month, 1).getDay();
@@ -163,9 +179,10 @@ const Calendar = () => {
       };
       await calendarApi.createTask(taskData);
       await fetchTasks();
+      setToast({ message: "Assignment scheduled successfully!", type: "success" });
       closeAddModal();
     } catch (error) {
-      setFormBannerError(error.response?.data?.message || "Failed to create task.");
+      setToast({ message: error.response?.data?.message || "Failed to create task.", type: "error" });
     }
   };
 
@@ -183,9 +200,22 @@ const Calendar = () => {
       };
       await calendarApi.updateTask(editingTaskId, taskData);
       await fetchTasks();
+      setToast({ message: "Assignment updated successfully!", type: "success" });
       closeEditModal();
     } catch (error) {
-      setFormBannerError(error.response?.data?.message || "Failed to update task.");
+      setToast({ message: error.response?.data?.message || "Failed to update task.", type: "error" });
+    }
+  };
+
+  const handleDeleteTask = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this assignment?")) return;
+    try {
+      await calendarApi.deleteTask(id);
+      await fetchTasks();
+      setToast({ message: "Assignment deleted successfully!", type: "success" });
+      closeEditModal();
+    } catch (error) {
+      setToast({ message: "Failed to delete task.", type: "error" });
     }
   };
 
@@ -197,6 +227,93 @@ const Calendar = () => {
 
   const handleDateClick = (day) => {
     setSelectedDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day));
+  };
+
+  const moveTask = async (task, targetDateKey) => {
+    if (task.date === targetDateKey) return;
+
+    const dayTasks = tasksByDate[targetDateKey] || [];
+    const totalHours = dayTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0);
+    const taskHours = task.estimatedHours || 0;
+
+    if (dayTasks.length >= 3) {
+      setToast({ message: "Cannot move: Max 3 assignments allowed per day.", type: "error" });
+      return;
+    }
+
+    if (totalHours + taskHours > 8) {
+      setToast({ message: `Cannot move: Exceeds 8h daily limit (Total: ${totalHours + taskHours}h).`, type: "error" });
+      return;
+    }
+
+    try {
+      await calendarApi.updateTask(task.id, { ...task, date: targetDateKey });
+      await fetchTasks();
+      setToast({ message: "Assignment rescheduled successfully!", type: "success" });
+    } catch (error) {
+      setToast({ message: "Failed to update task location.", type: "error" });
+    }
+  };
+
+  const DraggableTask = ({ task, onClick, className }) => {
+    const [{ isDragging }, drag] = useDrag(() => ({
+      type: ItemTypes.TASK,
+      item: task,
+      collect: (monitor) => ({
+        isDragging: !!monitor.isDragging(),
+      }),
+    }), [task]);
+
+    return (
+      <div
+        ref={drag}
+        onClick={onClick}
+        className={`${className} ${isDragging ? "opacity-50 grayscale cursor-grabbing" : "cursor-grab"}`}
+      >
+        <div className={`w-2 h-2 rounded-full ${task.color}`}></div>
+        <span className="text-[10px] text-slate-500 truncate hidden sm:block">{task.title}</span>
+      </div>
+    );
+  };
+
+  const DroppableDay = ({ dateObj, isSelected, isToday, day, dayTasks }) => {
+    const [{ isOver }, drop] = useDrop(() => ({
+      accept: ItemTypes.TASK,
+      drop: (item) => moveTask(item, toDateKey(dateObj)),
+      collect: (monitor) => ({
+        isOver: !!monitor.isOver(),
+      }),
+    }), [dateObj]);
+
+    return (
+      <div
+        ref={drop}
+        onClick={() => handleDateClick(day)}
+        className={`h-24 border border-slate-100 p-2 cursor-pointer transition relative group ${
+          isSelected ? "bg-indigo-50 border-indigo-200" : "hover:bg-slate-50 bg-white"
+        } ${isOver ? "bg-indigo-100 ring-2 ring-indigo-300 ring-inset" : ""}`}
+      >
+        <div className="flex justify-between items-start">
+          <span
+            className={`text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full ${
+              isToday ? "bg-indigo-600 text-white" : "text-slate-700"
+            }`}
+          >
+            {day}
+          </span>
+          {dayTasks.length > 0 && (
+            <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 rounded-md">
+              {dayTasks.length}
+            </span>
+          )}
+        </div>
+        <div className="mt-2 space-y-1">
+          {dayTasks.slice(0, 2).map((task) => (
+            <DraggableTask key={task.id} task={task} className="flex items-center gap-1" />
+          ))}
+        </div>
+      </div>
+    );
   };
 
   const renderCalendarDays = () => {
@@ -217,24 +334,14 @@ const Calendar = () => {
       const dayTasks = tasksByDate[toDateKey(dateObj)] || [];
 
       days.push(
-        <div
+        <DroppableDay
           key={day}
-          onClick={() => handleDateClick(day)}
-          className={`h-24 border border-slate-100 p-2 cursor-pointer transition relative group ${isSelected ? "bg-indigo-50 border-indigo-200" : "hover:bg-slate-50 bg-white"}`}
-        >
-          <div className="flex justify-between items-start">
-            <span className={`text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full ${isToday ? "bg-indigo-600 text-white" : "text-slate-700"}`}>{day}</span>
-            {dayTasks.length > 0 && <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 rounded-md">{dayTasks.length}</span>}
-          </div>
-          <div className="mt-2 space-y-1">
-            {dayTasks.slice(0, 2).map((task) => (
-              <div key={task.id} className="flex items-center gap-1">
-                <div className={`w-2 h-2 rounded-full ${task.color}`}></div>
-                <span className="text-[10px] text-slate-500 truncate hidden sm:block">{task.title}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+          dateObj={dateObj}
+          isSelected={isSelected}
+          isToday={isToday}
+          day={day}
+          dayTasks={dayTasks}
+        />
       );
     }
     return days;
@@ -249,23 +356,39 @@ const Calendar = () => {
       dateObj.setDate(startOfWeek.getDate() + i);
       const isToday = new Date().toDateString() === dateObj.toDateString();
       const dayTasks = tasksByDate[toDateKey(dateObj)] || [];
-      days.push(
-        <div key={i} className="min-h-[400px] border-r border-slate-100 flex flex-col group hover:bg-indigo-50/10 transition-colors">
-          <div className={`p-3 text-center border-b ${isToday ? "bg-indigo-50" : "bg-slate-50"}`}>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{dateObj.toLocaleDateString("en-US", { weekday: "short" })}</p>
-            <p className={`text-lg font-black ${isToday ? "text-indigo-600" : "text-slate-700"}`}>{dateObj.getDate()}</p>
+
+      // Wrapping each week day in a useDrop
+      const DroppableWeekDay = ({ dateObj, isToday, dayTasks }) => {
+        const [{ isOver }, drop] = useDrop(() => ({
+          accept: ItemTypes.TASK,
+          drop: (item) => moveTask(item, toDateKey(dateObj)),
+          collect: (monitor) => ({
+            isOver: !!monitor.isOver(),
+          }),
+        }), [dateObj]);
+
+        return (
+          <div ref={drop} className={`min-h-[400px] border-r border-slate-100 flex flex-col group transition-colors ${isOver ? "bg-indigo-100" : "hover:bg-indigo-50/10"}`}>
+            <div className={`p-3 text-center border-b ${isToday ? "bg-indigo-50" : "bg-slate-50"}`}>
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{dateObj.toLocaleDateString("en-US", { weekday: "short" })}</p>
+              <p className={`text-lg font-black ${isToday ? "text-indigo-600" : "text-slate-700"}`}>{dateObj.getDate()}</p>
+            </div>
+            <div className="p-2 flex-1 space-y-2 overflow-y-auto">
+              {dayTasks.map((task) => (
+                <DraggableTask
+                  key={task.id}
+                  task={task}
+                  onClick={() => openEditModal(task)}
+                  className={`p-2 rounded-lg ${task.color} text-white shadow-sm cursor-pointer hover:scale-[1.02] transition-transform`}
+                />
+              ))}
+              <button onClick={() => openAddModal(dateObj)} className="w-full py-2 border-2 border-dashed border-slate-100 rounded-lg text-slate-300 hover:border-indigo-200 hover:text-indigo-300 transition-all flex justify-center items-center opacity-0 group-hover:opacity-100"><Plus size={14} /></button>
+            </div>
           </div>
-          <div className="p-2 flex-1 space-y-2 overflow-y-auto">
-            {dayTasks.map((task) => (
-              <div key={task.id} onClick={() => openEditModal(task)} className={`p-2 rounded-lg ${task.color} text-white shadow-sm cursor-pointer hover:scale-[1.02] transition-transform`}>
-                <p className="text-[10px] font-bold opacity-80">{task.time}</p>
-                <p className="text-xs font-bold truncate">{task.title}</p>
-              </div>
-            ))}
-            <button onClick={() => openAddModal(dateObj)} className="w-full py-2 border-2 border-dashed border-slate-100 rounded-lg text-slate-300 hover:border-indigo-200 hover:text-indigo-300 transition-all flex justify-center items-center opacity-0 group-hover:opacity-100"><Plus size={14} /></button>
-          </div>
-        </div>
-      );
+        );
+      };
+
+      days.push(<DroppableWeekDay key={i} dateObj={dateObj} isToday={isToday} dayTasks={dayTasks} />);
     }
     return <div className="grid grid-cols-7 h-full bg-slate-50/50 divide-x divide-slate-100">{days}</div>;
   };
@@ -273,6 +396,26 @@ const Calendar = () => {
   const renderDayView = () => {
     const dayTasks = tasksByDate[toDateKey(selectedDate)] || [];
     const hours = Array.from({ length: 24 }, (_, i) => i);
+
+    const DroppableHour = ({ hour, children }) => {
+      const [{ isOver }, drop] = useDrop(() => ({
+        accept: ItemTypes.TASK,
+        drop: (item) => moveTask({ ...item, time: `${hour.toString().padStart(2, "0")}:00` }, toDateKey(selectedDate)),
+        collect: (monitor) => ({
+          isOver: !!monitor.isOver(),
+        }),
+      }), [hour]);
+
+      return (
+        <div ref={drop} className={`flex border-b border-slate-200/60 min-h-[100px] group transition-all ${isOver ? "bg-indigo-100" : "hover:bg-indigo-500/[0.03]"}`}>
+          <div className="w-20 p-3 text-[10px] font-black text-slate-400 border-r border-slate-100 flex justify-center items-start pt-4 bg-slate-50/30">{hour.toString().padStart(2, "0")}:00</div>
+          <div className="flex-1 p-3 relative flex flex-col gap-2">
+            {children}
+          </div>
+        </div>
+      );
+    };
+
     return (
       <div className="flex flex-col h-full overflow-y-auto bg-slate-50/50 backdrop-blur-md">
         <div className="p-5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex justify-between items-center sticky top-0 z-10 shadow-lg border-b border-indigo-500/30">
@@ -284,23 +427,16 @@ const Calendar = () => {
         </div>
         <div className="relative">
           {hours.map((hour) => (
-            <div key={hour} className="flex border-b border-slate-200/60 min-h-[100px] group transition-all hover:bg-indigo-500/[0.03]">
-              <div className="w-20 p-3 text-[10px] font-black text-slate-400 border-r border-slate-100 flex justify-center items-start pt-4 bg-slate-50/30">{hour.toString().padStart(2, "0")}:00</div>
-              <div className="flex-1 p-3 relative flex flex-col gap-2">
-                {dayTasks.filter((t) => parseInt(t.time?.split(":")[0] || "0") === hour).map((task) => (
-                  <div key={task.id} onClick={() => openEditModal(task)} className={`group/task p-4 rounded-2xl ${task.color} text-white shadow-lg shadow-indigo-200/50 flex justify-between items-center cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 border border-white/10`}>
-                    <div>
-                      <p className="text-sm font-black leading-tight mb-1">{task.title}</p>
-                      <div className="flex items-center gap-2"><span className="bg-black/20 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">{task.type}</span></div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="flex flex-col items-end"><span className="text-[10px] font-black opacity-80">{task.estimatedHours} HR</span></div>
-                      <div className="bg-white/20 p-1.5 rounded-lg opacity-0 group-hover/task:opacity-100 transition-opacity"><Pencil size={12} /></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <DroppableHour key={hour} hour={hour}>
+              {dayTasks.filter((t) => parseInt(t.time?.split(":")[0] || "0") === hour).map((task) => (
+                <DraggableTask
+                  key={task.id}
+                  task={task}
+                  onClick={() => openEditModal(task)}
+                  className={`group/task p-4 rounded-2xl ${task.color} text-white shadow-lg shadow-indigo-200/50 flex justify-between items-center cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 border border-white/10`}
+                />
+              ))}
+            </DroppableHour>
           ))}
         </div>
       </div>
@@ -359,9 +495,14 @@ const Calendar = () => {
               </div>
             </div>
           </div>
-          <div className="p-5 border-t border-slate-100 flex justify-end gap-2">
-            <button onClick={isEditMode ? closeEditModal : closeAddModal} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
-            <button onClick={isEditMode ? handleUpdateTask : handleCreateTask} className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">{isEditMode ? "Save Changes" : "Create Task"}</button>
+          <div className="p-5 border-t border-slate-100 flex justify-between gap-2">
+            {isEditMode ? (
+              <button onClick={() => handleDeleteTask(editingTaskId)} className="px-4 py-2 rounded-lg border border-red-200 text-red-600 font-semibold hover:bg-red-50 transition">Delete</button>
+            ) : <div />}
+            <div className="flex gap-2">
+              <button onClick={isEditMode ? closeEditModal : closeAddModal} className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+              <button onClick={isEditMode ? handleUpdateTask : handleCreateTask} className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700">{isEditMode ? "Save Changes" : "Create Task"}</button>
+            </div>
           </div>
         </div>
       </div>
@@ -378,7 +519,25 @@ const Calendar = () => {
             <div className="p-2 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-200"><CalendarIcon className="text-white" size={24} /></div>
             <span>{currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
           </h2>
+          <div className="flex-1 max-w-sm mx-8 relative group">
+            <input
+              type="text"
+              placeholder="Search assignments..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-100/50 border border-slate-200/50 rounded-2xl py-2 pl-10 pr-4 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all"
+            />
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500"><Plus size={14} className="rotate-45" /></div>
+          </div>
           <div className="flex items-center gap-4">
+            <select
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+              className="bg-slate-100/80 backdrop-blur-sm border border-slate-200/50 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-600 focus:outline-none"
+            >
+              <option value="all">All Types</option>
+              {taskTypes.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
             <div className="flex bg-slate-100/80 backdrop-blur-sm p-1.5 rounded-2xl border border-slate-200/50">
               {["month", "week", "day"].map((v) => (
                 <button key={v} onClick={() => setView(v)} className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] transition-all duration-300 ${view === v ? "bg-white text-indigo-600 shadow-xl shadow-indigo-100" : "text-slate-400 hover:text-slate-600"}`}>{v}</button>
@@ -421,15 +580,12 @@ const Calendar = () => {
         <div className="flex-1 p-4 overflow-y-auto space-y-3">
           {selectedTasks.length > 0 ? (
             selectedTasks.map((task) => (
-              <div key={task.id} className="p-5 bg-white/60 backdrop-blur-sm border border-white/20 rounded-[1.5rem] shadow-xl shadow-indigo-100/20 hover:shadow-2xl hover:shadow-indigo-200/40 hover:-translate-y-1 transition-all duration-300 group">
-                <div className="flex justify-between items-start mb-2">
-                  <div className={`px-3 py-1 rounded-lg text-[8px] font-black text-white uppercase tracking-widest ${task.color}`}>{task.type}</div>
-                  <button className="text-slate-300 hover:text-indigo-600 transition-colors p-1" onClick={() => openEditModal(task)}><Pencil size={14} /></button>
-                </div>
-                <h4 className="font-black text-slate-800 text-sm leading-tight leading-snug">{task.title}</h4>
-                <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold mt-3"><div className="p-1 bg-slate-100 rounded-md"><Clock size={12} /></div>{formatTaskTime(task.time)}</div>
-                {task.status === "Completed" && <div className="mt-2 inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold"><Check size={10} /> Completed</div>}
-              </div>
+              <DraggableTask
+                key={task.id}
+                task={task}
+                onClick={() => openEditModal(task)}
+                className="p-5 bg-white/60 backdrop-blur-sm border border-white/20 rounded-[1.5rem] shadow-xl shadow-indigo-100/20 hover:shadow-2xl hover:shadow-indigo-200/40 hover:-translate-y-1 transition-all duration-300 group"
+              />
             ))
           ) : (
             <div className="text-center py-10 text-slate-400">
@@ -445,8 +601,15 @@ const Calendar = () => {
       </div>
       {isAddOpen && renderTaskModal("create")}
       {isEditOpen && renderTaskModal("edit")}
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
   );
 };
 
-export default Calendar;
+const CalendarWithDnd = () => (
+  <DndProvider backend={HTML5Backend}>
+    <Calendar />
+  </DndProvider>
+);
+
+export default CalendarWithDnd;
