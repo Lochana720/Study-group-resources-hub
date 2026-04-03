@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
+import { AIAssignmentChatbot } from "@/components/AIAssignmentChatbot";
 
 const DashboardLayout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -269,6 +270,9 @@ const DashboardLayout = () => {
             <Outlet />
           </div>
         </main>
+
+        {/* Global Chatbot */}
+        <AIAssignmentChatbot />
       </div>
     </div>
   );
