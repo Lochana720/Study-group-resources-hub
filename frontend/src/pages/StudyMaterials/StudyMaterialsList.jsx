@@ -11,7 +11,10 @@ import {
   UploadCloud,
   X,
   Loader2,
+  Download,
 } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 export default function StudyMaterialsList() {
   const [materials, setMaterials] = useState([]);
@@ -28,6 +31,13 @@ export default function StudyMaterialsList() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [validationErrors, setValidationErrors] = useState({});
+
+  // PDF Export Modal State
+  const [isPDFExportModalOpen, setIsPDFExportModalOpen] = useState(false);
+  const [selectedMaterialId, setSelectedMaterialId] = useState("");
+  const [pdfTitle, setPdfTitle] = useState("");
+  const [pdfExportError, setPdfExportError] = useState("");
+  const [pdfExportLoading, setpdfExportLoading] = useState(false);
 
   const fileInputRef = useRef(null);
 
@@ -67,6 +77,124 @@ export default function StudyMaterialsList() {
     setError("");
     setValidationErrors({});
     setMode("text");
+  };
+
+  const closePDFExportModal = () => {
+    setIsPDFExportModalOpen(false);
+    setSelectedMaterialId("");
+    setPdfTitle("");
+    setPdfExportError("");
+  };
+
+  const generatePDFExport = () => {
+    // Validation
+    if (!selectedMaterialId.trim()) {
+      setPdfExportError("Please select a flashcard set");
+      return;
+    }
+    if (!pdfTitle.trim()) {
+      setPdfExportError("Please enter a PDF title");
+      return;
+    }
+
+    setPdfExportError("");
+    setpdfExportLoading(true);
+
+    try {
+      // Find selected material
+      const selected = materials.find((m) => m._id === selectedMaterialId);
+      if (!selected || !selected.flashcards) {
+        setPdfExportError("Could not load flashcard data");
+        setpdfExportLoading(false);
+        return;
+      }
+
+      const cards = selected.flashcards;
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 15;
+      const contentWidth = pageWidth - 2 * margin;
+
+      // Add title
+      doc.setFontSize(20);
+      doc.setFont(undefined, "bold");
+      doc.text(pdfTitle, margin, margin + 10);
+
+      // Add metadata
+      doc.setFontSize(10);
+      doc.setFont(undefined, "normal");
+      doc.setTextColor(120, 120, 120);
+      doc.text(`Set: ${selected.title}`, margin, margin + 18);
+      doc.text(`Total Cards: ${cards.length}`, margin, margin + 24);
+      doc.text(`Generated on: ${new Date().toLocaleDateString()}`, margin, margin + 30);
+
+      // Add separator line
+      doc.setDrawColor(220, 220, 220);
+      doc.line(margin, margin + 34, pageWidth - margin, margin + 34);
+
+      let yPosition = margin + 41;
+
+      // Add flashcards
+      cards.forEach((card, index) => {
+        // Check if we need a new page
+        if (yPosition > pageHeight - 30) {
+          doc.addPage();
+          yPosition = margin;
+        }
+
+        // Card number
+        doc.setFontSize(11);
+        doc.setFont(undefined, "bold");
+        doc.setTextColor(79, 70, 229); // Indigo color
+        doc.text(`Card ${index + 1}`, margin, yPosition);
+        yPosition += 6;
+
+        // Question label
+        doc.setFontSize(9);
+        doc.setFont(undefined, "bold");
+        doc.setTextColor(0, 0, 0);
+        doc.text("Question:", margin, yPosition);
+        yPosition += 5;
+
+        // Question text (wrapped)
+        doc.setFontSize(10);
+        doc.setFont(undefined, "normal");
+        const questionLines = doc.splitTextToSize(
+          card.question,
+          contentWidth - 10
+        );
+        doc.text(questionLines, margin + 10, yPosition);
+        yPosition += questionLines.length * 5 + 3;
+
+        // Answer label
+        doc.setFontSize(9);
+        doc.setFont(undefined, "bold");
+        doc.text("Answer:", margin, yPosition);
+        yPosition += 5;
+
+        // Answer text (wrapped)
+        doc.setFontSize(10);
+        doc.setFont(undefined, "normal");
+        const answerLines = doc.splitTextToSize(card.answer, contentWidth - 10);
+        doc.text(answerLines, margin + 10, yPosition);
+        yPosition += answerLines.length * 5 + 8;
+
+        // Separator line between cards
+        doc.setDrawColor(240, 240, 240);
+        doc.line(margin, yPosition, pageWidth - margin, yPosition);
+        yPosition += 6;
+      });
+
+      // Save the PDF
+      doc.save(`${pdfTitle}.pdf`);
+      closePDFExportModal();
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      setPdfExportError("Error generating PDF. Please try again.");
+    } finally {
+      setpdfExportLoading(false);
+    }
   };
 
   const handleFileChange = (e) => {
@@ -168,13 +296,22 @@ export default function StudyMaterialsList() {
           <Book className="w-6 h-6 text-indigo-600" />
           Study Materials & Flashcards
         </h1>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md transition-all duration-300"
-        >
-          <Plus className="w-4 h-4" />
-          Create New
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={() => setIsPDFExportModalOpen(true)}
+            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md transition-all duration-300"
+          >
+            <Download className="w-4 h-4" />
+            Export PDF
+          </button>
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold shadow-md transition-all duration-300"
+          >
+            <Plus className="w-4 h-4" />
+            Create New
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -451,6 +588,123 @@ export default function StudyMaterialsList() {
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PDF Export Modal */}
+      {isPDFExportModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-300">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-slate-800">Export Flashcards as PDF</h2>
+              <button
+                onClick={closePDFExportModal}
+                className="p-1 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-700 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <div className="space-y-4">
+              {/* Flashcard Selection */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Select Flashcard Set <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={selectedMaterialId}
+                  onChange={(e) => {
+                    setSelectedMaterialId(e.target.value);
+                    if (pdfExportError) setPdfExportError("");
+                  }}
+                  className={`w-full px-4 py-2.5 border rounded-lg text-slate-800 focus:outline-none focus:ring-2 transition-all ${
+                    pdfExportError && !selectedMaterialId
+                      ? "border-red-300 focus:ring-red-200 bg-red-50"
+                      : "border-slate-200 focus:ring-indigo-200 focus:border-indigo-300"
+                  }`}
+                  disabled={pdfExportLoading}
+                >
+                  <option value="">Choose a flashcard set...</option>
+                  {materials.map((material) => (
+                    <option key={material._id} value={material._id}>
+                      {material.title} ({material.flashcards?.length || 0} cards)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Title Input */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  PDF Title <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={pdfTitle}
+                  onChange={(e) => {
+                    setPdfTitle(e.target.value);
+                    if (pdfExportError) setPdfExportError("");
+                  }}
+                  placeholder="e.g., Biology Flashcards - Chapter 5"
+                  className={`w-full px-4 py-2.5 border rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
+                    pdfExportError && !pdfTitle
+                      ? "border-red-300 focus:ring-red-200 bg-red-50"
+                      : "border-slate-200 focus:ring-indigo-200 focus:border-indigo-300"
+                  }`}
+                  disabled={pdfExportLoading}
+                />
+              </div>
+
+              {/* Error Message */}
+              {pdfExportError && (
+                <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="w-5 h-5 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <span className="text-xs font-bold text-red-600">!</span>
+                  </div>
+                  <p className="text-sm text-red-700 font-medium">{pdfExportError}</p>
+                </div>
+              )}
+
+              {/* Info Box */}
+              {selectedMaterialId && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-xs text-blue-700">
+                    <span className="font-semibold">📊 Preview:</span> Your PDF will contain all flashcards from the selected set with questions and answers.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Buttons */}
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={closePDFExportModal}
+                disabled={pdfExportLoading}
+                className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={generatePDFExport}
+                disabled={pdfExportLoading}
+                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 active:scale-95 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {pdfExportLoading ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" />
+                    Generate PDF
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
