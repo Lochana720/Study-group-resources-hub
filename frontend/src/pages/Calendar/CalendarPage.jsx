@@ -1,14 +1,19 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
+import withDragAndDrop from 'react-big-calendar/lib/addons/dragAndDrop';
 import moment from 'moment';
 import axios from 'axios';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
+import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import AddTaskModal from '../../components/Calendar/AddTaskModal';
 import TaskDetailModal from '../../components/Calendar/TaskDetailModal';
 import DailyWorkloadBar from '../../components/Calendar/DailyWorkloadBar';
 import { useAuth } from '../../context/AuthContext';
+import { jsPDF } from "jspdf";
+import "jspdf-autotable";
 
 const localizer = momentLocalizer(moment);
+const DnDCalendar = withDragAndDrop(Calendar);
 
 const CalendarPage = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -142,6 +147,114 @@ const CalendarPage = () => {
       .reduce((total, event) => total + (event.estimatedHours || 0), 0);
   }, [events]);
 
+  const onEventDrop = async ({ event, start, end }) => {
+    const formattedDate = moment(start).format('YYYY-MM-DD');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (start < today) {
+      setError("Cannot move task to a past date.");
+      setTimeout(() => setError(null), 3500);
+      return;
+    }
+
+    const tasksOnDate = events.filter(e => {
+      if (e.id === event.id) return false;
+      return moment(e.start).format('YYYY-MM-DD') === formattedDate;
+    });
+
+    const totalExistingHours = tasksOnDate.reduce((sum, e) => sum + (e.estimatedHours || 0), 0);
+    const newTaskHours = parseFloat(event.estimatedHours) || 0;
+
+    if (tasksOnDate.length >= 3) {
+      setError("Cannot move: maximum 3 assignments allowed per day.");
+      setTimeout(() => setError(null), 3500);
+      return;
+    } else if (totalExistingHours + newTaskHours > 8) {
+      setError(`Cannot move: Exceeds 8h daily limit (Current: ${totalExistingHours}h).`);
+      setTimeout(() => setError(null), 3500);
+      return;
+    }
+
+    // Optimistic update
+    const updatedEvents = events.map(e => e.id === event.id ? { ...e, start, end } : e);
+    setEvents(updatedEvents);
+
+    try {
+      const payload = {
+        title: event.title,
+        subjectModule: event.subject,
+        date: start.toISOString(),
+        startTime: moment(start).format('HH:mm'),
+        endTime: moment(end).format('HH:mm'),
+        estimatedHours: event.estimatedHours,
+        priority: event.priority,
+        status: event.status
+      };
+      await axios.put(`http://localhost:5000/api/calendar/${event.id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch (err) {
+      fetchTasks();
+      setError("Failed to move task. Reverting...");
+      setTimeout(() => setError(null), 3500);
+    }
+  };
+
+  const onEventResize = async ({ event, start, end }) => {
+    const durationMs = end - start;
+    const estimatedHours = (durationMs / (1000 * 60 * 60)).toFixed(1);
+    
+    if (estimatedHours < 0.5 || estimatedHours > 8) {
+      setError("Estimated Hours must be between 0.5 and 8.");
+      setTimeout(() => setError(null), 3500);
+      return;
+    }
+
+    const formattedDate = moment(start).format('YYYY-MM-DD');
+    const tasksOnDate = events.filter(e => {
+      if (e.id === event.id) return false;
+      return moment(e.start).format('YYYY-MM-DD') === formattedDate;
+    });
+
+    const totalExistingHours = tasksOnDate.reduce((sum, e) => sum + (e.estimatedHours || 0), 0);
+    
+    if (totalExistingHours + parseFloat(estimatedHours) > 8) {
+      setError(`Cannot resize: Exceeds 8h daily limit (Current: ${totalExistingHours}h).`);
+      setTimeout(() => setError(null), 3500);
+      return;
+    }
+
+    // Optimistic update
+    const updatedEvents = events.map(e => e.id === event.id ? { 
+      ...e, 
+      start, 
+      end, 
+      estimatedHours: parseFloat(estimatedHours) 
+    } : e);
+    setEvents(updatedEvents);
+
+    try {
+      const payload = {
+        title: event.title,
+        subjectModule: event.subject,
+        date: start.toISOString(),
+        startTime: moment(start).format('HH:mm'),
+        endTime: moment(end).format('HH:mm'),
+        estimatedHours: estimatedHours,
+        priority: event.priority,
+        status: event.status
+      };
+      await axios.put(`http://localhost:5000/api/calendar/${event.id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+    } catch (err) {
+      fetchTasks();
+      setError("Failed to resize task. Reverting...");
+      setTimeout(() => setError(null), 3500);
+    }
+  };
+
   // Custom components for RBC to show workload bar
   const components = useMemo(() => ({
     month: {
@@ -172,6 +285,104 @@ const CalendarPage = () => {
     }
   }), [getWorkloadForDate]);
 
+  const exportToICS = () => {
+    if (events.length === 0) {
+      setError("No events to export.");
+      return;
+    }
+
+    const formatDate = (date) => {
+      return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    };
+
+    let icsContent = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Study Planner//ITPM Project//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH'
+    ].join('\r\n') + '\r\n';
+
+    events.forEach(event => {
+      icsContent += [
+        'BEGIN:VEVENT',
+        `UID:${event.id}@studyplanner.app`,
+        `DTSTAMP:${formatDate(new Date())}`,
+        `DTSTART:${formatDate(event.start)}`,
+        `DTEND:${formatDate(event.end)}`,
+        `SUMMARY:${event.title}`,
+        `DESCRIPTION:${(event.description || '') + ' (Subject: ' + (event.subject || 'N/A') + ')'}`,
+        'END:VEVENT'
+      ].join('\r\n') + '\r\n';
+    });
+
+    icsContent += 'END:VCALENDAR';
+
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'study-schedule.ics');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  };
+
+  const exportToPDF = () => {
+    if (events.length === 0) {
+      setError("No events to export.");
+      return;
+    }
+
+    const doc = new jsPDF();
+    const tableColumn = ["Date", "Time", "Task Title", "Subject", "Priority", "Hrs"];
+    const tableRows = [];
+
+    // Sort events by date and time
+    const sortedEvents = [...events].sort((a, b) => a.start - b.start);
+
+    sortedEvents.forEach(event => {
+      const taskData = [
+        moment(event.start).format('YYYY-MM-DD'),
+        `${moment(event.start).format('HH:mm')} - ${moment(event.end).format('HH:mm')}`,
+        event.title,
+        event.subject || 'N/A',
+        event.priority,
+        event.estimatedHours
+      ];
+      tableRows.push(taskData);
+    });
+
+    // Add PDF Header
+    doc.setFontSize(22);
+    doc.setTextColor(37, 99, 235); // blue-600
+    doc.text("UniTask Study Schedule", 14, 20);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Generated on: ${moment().format('MMMM Do YYYY, h:mm a')}`, 14, 28);
+    doc.text(`Total Tasks: ${events.length}`, 14, 33);
+
+    doc.autoTable({
+      head: [tableColumn],
+      body: tableRows,
+      startY: 40,
+      theme: 'grid',
+      headStyles: { fillColor: [37, 99, 235], halign: 'center' },
+      columnStyles: {
+        0: { cellWidth: 25 },
+        1: { cellWidth: 35 },
+        2: { cellWidth: 'auto' },
+        3: { cellWidth: 30 },
+        4: { cellWidth: 20 },
+        5: { cellWidth: 15, halign: 'center' }
+      }
+    });
+
+    doc.save("study-schedule.pdf");
+  };
+
   return (
     <div className="p-6 h-full bg-white">
       <div className="mb-4 flex justify-between items-start">
@@ -192,15 +403,35 @@ const CalendarPage = () => {
             </div>
           </div>
         </div>
-        <button 
-          onClick={() => setIsAddModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold shadow-lg shadow-blue-100 transition-all active:scale-95 flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-          </svg>
-          <span className="uppercase tracking-wide text-xs">Add Task</span>
-        </button>
+        <div className="flex gap-3">
+          <button 
+            onClick={exportToICS}
+            className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 px-5 py-2.5 rounded-lg font-semibold shadow-sm transition-all active:scale-95 flex items-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span className="uppercase tracking-wide text-xs">Export .ics</span>
+          </button>
+          <button 
+            onClick={exportToPDF}
+            className="bg-white hover:bg-gray-50 text-red-600 border border-gray-300 px-5 py-2.5 rounded-lg font-semibold shadow-sm transition-all active:scale-95 flex items-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span className="uppercase tracking-wide text-xs">Export PDF</span>
+          </button>
+          <button 
+            onClick={() => setIsAddModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-semibold shadow-lg shadow-blue-100 transition-all active:scale-95 flex items-center gap-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span className="uppercase tracking-wide text-xs">Add Task</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -220,7 +451,7 @@ const CalendarPage = () => {
             <p className="text-gray-500 bg-white px-4 py-2 rounded shadow border border-gray-100">No tasks scheduled. Click a date to add one.</p>
           </div>
         )}
-        <Calendar
+        <DnDCalendar
           localizer={localizer}
           events={events}
           startAccessor="start"
@@ -231,6 +462,9 @@ const CalendarPage = () => {
           onSelectEvent={handleSelectEvent}
           onSelectSlot={handleSelectSlot}
           selectable
+          resizable
+          onEventDrop={onEventDrop}
+          onEventResize={onEventResize}
           views={['month', 'week', 'day']}
           date={date}
           view={view}

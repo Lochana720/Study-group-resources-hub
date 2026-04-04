@@ -154,7 +154,7 @@ export default function AssignmentDetails() {
           </CardHeader>
 
           <CardContent className="p-6 sm:p-10 space-y-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="flex items-center gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
                 <div
                 //className={`p-3 rounded-full ${isOverdue ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"}`}
@@ -185,7 +185,7 @@ export default function AssignmentDetails() {
 
               <div className="flex items-center gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
                 <div className="p-3 rounded-full bg-emerald-100 text-emerald-600">
-                  <Clock className="h-5 w-5" />
+                  <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
@@ -193,6 +193,20 @@ export default function AssignmentDetails() {
                   </p>
                   <p className="text-sm font-bold text-slate-800">
                     {completedCount} of {totalSubtasks} Subtasks
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
+                <div className="p-3 rounded-full bg-purple-100 text-purple-600">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+                    Est. Hours
+                  </p>
+                  <p className="text-sm font-bold text-slate-800">
+                    {assignment.totalEstimatedHours || 0} hrs
                   </p>
                 </div>
               </div>

@@ -19,6 +19,7 @@ import {
 
 import { useAuth } from "@/context/AuthContext";
 import NotificationBell from "../components/NotificationBell";
+import { AIAssignmentChatbot } from "@/components/AIAssignmentChatbot";
 
 const DashboardLayout = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -270,6 +271,9 @@ const DashboardLayout = () => {
             <Outlet />
           </div>
         </main>
+
+        {/* Global Chatbot */}
+        <AIAssignmentChatbot />
       </div>
     </div>
   );
