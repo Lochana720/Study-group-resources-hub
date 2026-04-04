@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Headphones, X, Send, Minimize2, Maximize2 } from "lucide-react";
+import { Headphones, X, Send } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import api from "../../utils/api";
 
@@ -64,7 +64,6 @@ const AIAssignmentChatbot = () => {
   const pageContext = getPageContext();
   
   const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -75,9 +74,6 @@ const AIAssignmentChatbot = () => {
 
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState(false);
-  const [position, setPosition] = useState({ x: 20, y: 80 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const messagesEndRef = useRef(null);
   const chatRef = useRef(null);
 
@@ -100,40 +96,9 @@ const AIAssignmentChatbot = () => {
     scrollToBottom();
   }, [messages]);
 
-  const handleMouseDown = (e) => {
-    if (e.target.closest("button") || e.target.closest("input")) {
-      return;
-    }
-    setIsDragging(true);
-    setDragOffset({
-      x: e.clientX - position.x,
-      y: e.clientY - position.y,
-    });
+  const handleClose = () => {
+    setIsOpen(false);
   };
-
-  const handleMouseMove = (e) => {
-    if (!isDragging) return;
-
-    setPosition({
-      x: e.clientX - dragOffset.x,
-      y: e.clientY - dragOffset.y,
-    });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  useEffect(() => {
-    if (isDragging) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove);
-        document.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
-  }, [isDragging, dragOffset, position]);
 
   const getGuidanceMessages = (userMessage) => {
     const message = userMessage.toLowerCase();
@@ -419,7 +384,7 @@ const AIAssignmentChatbot = () => {
         }}
       >
         <button
-          onClick={() => setIsOpen(true)}
+          onClick={() => { setIsOpen(true); }}
           className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300 animate-pulse"
           title={`Open ${pageContext.title}`}
         >
@@ -430,103 +395,83 @@ const AIAssignmentChatbot = () => {
   }
 
   return (
-    <div
-      ref={chatRef}
-      className="fixed z-40 w-96 h-[500px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
-      style={{
-        left: `${position.x}px`,
-        top: `${position.y}px`,
-        cursor: isDragging ? "grabbing" : "default",
-      }}
-    >
-      {/* Header - Draggable */}
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/20 backdrop-blur-sm" onClick={handleClose}>
       <div
-        onMouseDown={handleMouseDown}
-        className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-4 py-3 flex items-center justify-between cursor-grab active:cursor-grabbing"
+        ref={chatRef}
+        className="w-[420px] h-[520px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-300"
+        onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2">
-          <Headphones className="w-5 h-5" />
-          <span className="font-semibold text-sm">{pageContext.title}</span>
-        </div>
-        <div className="flex items-center gap-1">
+        {/* Header */}
+        <div
+          className="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-4 py-3 flex items-center justify-between shrink-0"
+        >
+          <div className="flex items-center gap-2">
+            <Headphones className="w-5 h-5" />
+            <span className="font-semibold text-sm">{pageContext.title}</span>
+          </div>
           <button
-            onClick={() => setIsMinimized(!isMinimized)}
-            className="p-1 hover:bg-white/20 rounded transition-colors"
-            title={isMinimized ? "Maximize" : "Minimize"}
-          >
-            {isMinimized ? (
-              <Maximize2 className="w-4 h-4" />
-            ) : (
-              <Minimize2 className="w-4 h-4" />
-            )}
-          </button>
-          <button
-            onClick={() => setIsOpen(false)}
-            className="p-1 hover:bg-white/20 rounded transition-colors"
+            onClick={handleClose}
+            className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
             title="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-      </div>
 
-      {/* Chat Content */}
-      {!isMinimized && (
-        <>
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-slate-50 to-white">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.type === "user" ? "justify-end" : "justify-start"}`}
-              >
+        {/* Chat Content */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gradient-to-b from-slate-50 to-white">
+              {messages.map((msg) => (
                 <div
-                  className={`max-w-xs px-4 py-2 rounded-lg text-sm whitespace-pre-wrap ${
-                    msg.type === "user"
-                      ? "bg-blue-600 text-white rounded-br-none"
-                      : "bg-slate-100 text-slate-800 rounded-bl-none border border-slate-200"
-                  }`}
+                  key={msg.id}
+                  className={`flex ${msg.type === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  {msg.text}
-                </div>
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="bg-slate-100 px-4 py-2 rounded-lg rounded-bl-none border border-slate-200">
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce delay-100"></div>
-                    <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce delay-200"></div>
+                  <div
+                    className={`max-w-xs px-4 py-2 rounded-lg text-sm whitespace-pre-wrap ${
+                      msg.type === "user"
+                        ? "bg-blue-600 text-white rounded-br-none"
+                        : "bg-slate-100 text-slate-800 rounded-bl-none border border-slate-200"
+                    }`}
+                  >
+                    {msg.text}
                   </div>
                 </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
+              ))}
+              {loading && (
+                <div className="flex justify-start">
+                  <div className="bg-slate-100 px-4 py-2 rounded-lg rounded-bl-none border border-slate-200">
+                    <div className="flex gap-1">
+                      <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce"></div>
+                      <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce delay-100"></div>
+                      <div className="w-2 h-2 bg-slate-400 rounded-full animate-bounce delay-200"></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div ref={messagesEndRef} />
+        </div>
 
-          {/* Input Area */}
-          <div className="border-t border-slate-200 p-3 bg-white">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder={`Ask about ${pageContext.context}...`}
-                className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                disabled={loading}
-              />
-              <button
-                onClick={handleSendMessage}
-                disabled={loading || !inputValue.trim()}
-                className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-slate-300 transition-colors flex items-center justify-center"
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            </div>
+        {/* Input Area */}
+        <div className="border-t border-slate-200 p-3 bg-white shrink-0">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                  placeholder={`Ask about ${pageContext.context}...`}
+                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  disabled={loading}
+                />
+                <button
+                  onClick={handleSendMessage}
+                  disabled={loading || !inputValue.trim()}
+                  className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-slate-300 transition-colors flex items-center justify-center"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
           </div>
-        </>
-      )}
+        </div>
+      </div>
     </div>
   );
 };
