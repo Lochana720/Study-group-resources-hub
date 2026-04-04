@@ -23,6 +23,7 @@ export const createTask = async (req, res) => {
       date,
       startTime,
       endTime,
+      type,
       subjectModule,
       priority,
       status,
@@ -77,6 +78,7 @@ export const createTask = async (req, res) => {
         date: currentDate,
         startTime,
         endTime,
+        type,
         subjectModule,
         priority,
         status,
@@ -154,6 +156,7 @@ export const updateTask = async (req, res) => {
       task.date = req.body.date || task.date;
       task.startTime = req.body.startTime || task.startTime;
       task.endTime = req.body.endTime || task.endTime;
+      task.type = req.body.type || task.type;
       task.subjectModule = req.body.subjectModule !== undefined ? req.body.subjectModule : task.subjectModule;
       task.priority = req.body.priority || task.priority;
       task.status = req.body.status || task.status;

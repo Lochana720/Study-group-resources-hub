@@ -6,12 +6,19 @@ const calendarTaskSchema = new mongoose.Schema(
       type: String,
       required: [true, "Title is required"],
       trim: true,
+      minlength: [3, "Title must be at least 3 characters long"],
       validate: {
         validator: function(v) {
-          return /[a-zA-Z]/.test(v);
+          const uniqueChars = new Set(v.toLowerCase().replace(/\s/g, '')).size;
+          return /[a-zA-Z]/.test(v) && uniqueChars >= 3;
         },
-        message: "Title must contain at least one letter"
+        message: "Title must contain at least one letter and at least 3 unique characters"
       }
+    },
+    type: {
+      type: String,
+      enum: ["deadline", "lab", "meeting", "exam"],
+      default: "deadline",
     },
     description: {
       type: String,
