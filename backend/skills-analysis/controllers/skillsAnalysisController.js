@@ -1,6 +1,7 @@
 import SkillsAnalysis from '../models/SkillsAnalysisModel.js';
 import { generateSkillsAnalysis } from '../services/skillsAnalysisService.js';
 import { generateDummyAnalysis } from '../services/dummyDataGenerator.js';
+import { sendSkillsAnalysisReportsToAllUsers } from '../../services/skillsAnalysisReportService.js';
 
 // Get skills analysis for a user
 export const getSkillsAnalysis = async (req, res) => {
@@ -257,6 +258,34 @@ export const getDemoData = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error generating demo data',
+      error: error.message,
+    });
+  }
+};
+
+// Trigger sending skills analysis reports to all users
+export const sendSkillsReports = async (req, res) => {
+  try {
+    // Optional: Add role-based authorization check here
+    // For now, any authenticated user can trigger this endpoint
+    
+    console.log('📧 Skills Analysis Report trigger initiated');
+    const result = await sendSkillsAnalysisReportsToAllUsers();
+
+    res.status(200).json({
+      success: true,
+      message: 'Skills analysis reports sent successfully',
+      data: {
+        successCount: result.success,
+        failedCount: result.failed,
+        totalAttempted: result.success + result.failed,
+      },
+    });
+  } catch (error) {
+    console.error('Error sending skills analysis reports:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error sending skills analysis reports',
       error: error.message,
     });
   }

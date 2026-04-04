@@ -11,9 +11,13 @@ import priorityRoutes from "./routes/priorityRoutes.js";
 import chatbotRoutes from "./routes/chatbotRoutes.js";
 import skillsAnalysisRoutes from "./skills-analysis/routes/skillsAnalysisRoutes.js";
 import studyRoutes from "./routes/studyRoutes.js";
+import { initializeSkillsAnalysisReportJob } from "./jobs/skillsAnalysisReportJob.js";
 
 // Connect to Database
 connectDB();
+
+// Initialize scheduled jobs
+initializeSkillsAnalysisReportJob();
 
 const app = express();
 
