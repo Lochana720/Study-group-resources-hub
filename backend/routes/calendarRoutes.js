@@ -5,6 +5,7 @@ import {
   getTaskById,
   updateTask,
   deleteTask,
+  seedDemoTasks,
 } from "../controllers/calendarController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -16,5 +17,7 @@ router
   .get(protect, getTaskById)
   .put(protect, updateTask)
   .delete(protect, deleteTask);
+
+router.post("/seed", protect, seedDemoTasks);
 
 export default router;
