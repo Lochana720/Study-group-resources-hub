@@ -14,7 +14,7 @@ import {
   EyeOff,
   Lock,
   ArrowRight,
-  CheckCircle2
+  CheckCircle2,
 } from "lucide-react";
 
 export default function ResetPasswordPage() {
@@ -37,12 +37,15 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    const passwordRegex =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
-    if (!passwordRegex.test(password)) {
-      setError(
-        "Password must be at least 8 characters long, include an uppercase letter, a lowercase letter, a number, and a special character."
-      );
+    const commonPasswords = ["123456", "password", "qwerty", "abc123"];
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    if (commonPasswords.includes(password.toLowerCase())) {
+      setError("This password is too common. Please choose a stronger one.");
       return;
     }
 
@@ -52,7 +55,10 @@ export default function ResetPasswordPage() {
       await api.put(`/auth/reset-password/${token}`, { password });
       setSuccess(true);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to reset password. Token may be invalid or expired.");
+      setError(
+        err.response?.data?.message ||
+          "Failed to reset password. Token may be invalid or expired.",
+      );
     } finally {
       setLoading(false);
     }
@@ -78,10 +84,7 @@ export default function ResetPasswordPage() {
       />
 
       {/* Logo */}
-      <Link
-        to="/home"
-        className="relative mb-10 flex items-center gap-3 group"
-      >
+      <Link to="/home" className="relative mb-10 flex items-center gap-3 group">
         <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/30 transition-transform group-hover:scale-105">
           <BookOpen className="h-5 w-5 text-primary-foreground" />
         </div>

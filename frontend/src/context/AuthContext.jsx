@@ -32,6 +32,14 @@ export function AuthProvider({ children }) {
     startLogoutTimer(data.expiresAt);
   };
 
+  const updateUser = (userData) => {
+    if (auth) {
+      const updatedAuth = { ...auth, user: userData };
+      localStorage.setItem("auth", JSON.stringify(updatedAuth));
+      setAuth(updatedAuth);
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem("auth");
     setAuth(null);
@@ -45,6 +53,7 @@ export function AuthProvider({ children }) {
         token: auth?.token,
         login,
         logout,
+        updateUser,
         loading,
       }}
     >

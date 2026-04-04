@@ -16,6 +16,8 @@ import Calendar from "./pages/Calendar/CalendarPage";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
 import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
+import Profile from "./pages/Profile";
+import WhatToDo from "./pages/WhatToDo";
 
 import Assignments from "./pages/assignments/Assignments";
 import AssignmentDetails from "./pages/assignments/AssignmentDetails";
@@ -50,6 +52,7 @@ function App() {
         {/* Protected */}
         <Route element={user ? <DashboardLayout /> : <Navigate to="/login" />}>
           <Route path="/dashboard" element={<DashboardOverview />} />
+          <Route path="/what-to-do" element={<WhatToDo />} />
           <Route path="/assignments" element={<Assignments />} />
 
           <Route path="/calendar" element={<Calendar />} />
@@ -61,6 +64,7 @@ function App() {
           />
           <Route path="/study-materials" element={<StudyMaterialsList />} />
           <Route path="/study-materials/:id" element={<FlashcardView />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
 
         <Route
