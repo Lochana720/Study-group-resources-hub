@@ -40,6 +40,14 @@ const calendarApi = {
     });
     return response.data;
   },
+
+  // Seed demo data
+  seedDemoData: async () => {
+    const response = await axios.post(`${API_URL}/seed`, {}, {
+      headers: getAuthHeader(),
+    });
+    return response.data;
+  },
 };
 
 export default calendarApi;
