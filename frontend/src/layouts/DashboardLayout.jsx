@@ -250,12 +250,8 @@ const DashboardLayout = () => {
 
           {/* RIGHT SIDE ACTIONS */}
           <div className="relative flex items-center gap-3 sm:gap-4">
-            <button className="relative p-2.5 text-slate-400 bg-white border border-slate-200
-                               hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50
-                               rounded-xl transition-all shadow-sm group">
-              <Bell size={18} className="transform group-hover:rotate-12 transition-transform" />
-              <span className="absolute top-2 right-2.5 w-2 h-2 bg-red-500 border-2 border-white rounded-full" />
-            </button>
+            {/* NOTIFICATION BELL */}
+            <NotificationBell />
 
             {/* PROFILE DROPDOWN */}
             <div className="relative" ref={dropdownRef}>

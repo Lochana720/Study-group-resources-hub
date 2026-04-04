@@ -6,9 +6,22 @@ const notificationSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
+  title: {
+    type: String,
+    required: true,
+    default: 'Notification'
+  },
   message: {
     type: String,
     required: true
+  },
+  type: {
+    type: String,
+    enum: ['Task', 'Group', 'General', 'System'],
+    default: 'General'
+  },
+  link: {
+    type: String
   },
   groupId: {
     type: mongoose.Schema.Types.ObjectId,
