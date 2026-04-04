@@ -40,7 +40,10 @@ import {
     Mail,
     FileSpreadsheet,
     FileArchive,
-    File
+    File,
+    ChevronLeft,
+    ChevronRight,
+    ChevronDown
 } from 'lucide-react';
 import { 
     DndContext, 
@@ -59,9 +62,22 @@ import {
     useSortable,
     sortableKeyboardCoordinates, 
     verticalListSortingStrategy 
+    
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { formatDistanceToNow } from 'date-fns';
+import { 
+    formatDistanceToNow, 
+    startOfMonth, 
+    endOfMonth, 
+    eachDayOfInterval, 
+    format, 
+    isSameDay, 
+    isToday, 
+    startOfWeek, 
+    endOfWeek, 
+    addMonths, 
+    subMonths 
+} from 'date-fns';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/button';
@@ -74,7 +90,185 @@ import TaskBurndownChart from '../components/TaskBurndownChart';
 import ResourceHub from '../components/ResourceHub';
 import { validateTaskForm, validateEmail, validateUsageLimit, validateInviteCode, hasErrors } from '../utils/validation';
 
-const SortableTaskCard = ({ task, onClick, onDelete, groupId, isAdmin, currentUserId }) => {
+
+const MiniCalendar = ({ tasks, setActiveTab, currentUserId, setHighlightedTaskId }) => {
+    const [currentMonth, setCurrentMonth] = useState(new Date());
+    const [selectedDate, setSelectedDate] = useState(null);
+    const popupRef = useRef(null);
+
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    
+    // Calendar calculation
+    const monthStart = startOfMonth(currentMonth);
+    const monthEnd = endOfMonth(monthStart);
+    const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
+    const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
+    
+    const calendarDays = eachDayOfInterval({ start: startDate, end: endDate });
+
+    // Close popup on click outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (popupRef.current && !popupRef.current.contains(event.target)) {
+                setSelectedDate(null);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
+    const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
+
+    const getTasksForDate = (date) => {
+        return tasks.filter(t => t.dueDate && isSameDay(new Date(t.dueDate), date));
+    };
+
+    const handleTaskClick = (taskId) => {
+        setActiveTab('tasks');
+        setHighlightedTaskId(taskId);
+        setSelectedDate(null);
+        // Scroll to Task tab is automatic by switching state, but we might want a smooth scroll.
+        // For now, simple state change is enough as per requirement.
+    };
+
+    return (
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white">
+                <div className="flex flex-col">
+                    <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                        📅 Group Task Calendar
+                    </h3>
+                    <p className="text-xs text-slate-400 font-medium">Click any date to see tasks due</p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <button onClick={prevMonth} className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
+                        <ChevronLeft size={18} />
+                    </button>
+                    <span className="text-sm font-bold text-slate-700 min-w-[100px] text-center">
+                        {format(currentMonth, 'MMMM yyyy')}
+                    </span>
+                    <button onClick={nextMonth} className="p-2 hover:bg-slate-50 rounded-lg transition-colors text-slate-500">
+                        <ChevronRight size={18} />
+                    </button>
+                </div>
+            </div>
+
+            <div className="p-4">
+                <div className="grid grid-cols-7 mb-2">
+                    {days.map(day => (
+                        <div key={day} className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider py-2">
+                            {day}
+                        </div>
+                    ))}
+                </div>
+
+                <div className="grid grid-cols-7 gap-px bg-gray-100 border border-gray-100 rounded-xl overflow-hidden shadow-inner">
+                    {calendarDays.map((date, i) => {
+                        const dateTasks = getTasksForDate(date);
+                        const isCurrentMonth = isSameDay(startOfMonth(date), monthStart);
+                        const isTodayDate = isToday(date);
+                        const hasMyTasks = dateTasks.some(t => {
+                            const assignedId = (t.assignedTo?._id || t.assignedTo || '').toString();
+                            return assignedId === currentUserId?.toString();
+                        });
+
+                        return (
+                            <div 
+                                key={i}
+                                onClick={() => dateTasks.length > 0 && setSelectedDate(date)}
+                                className={`
+                                    relative min-h-[85px] p-2 transition-all bg-white
+                                    ${!isCurrentMonth ? 'bg-gray-50/50 text-gray-300' : 'text-slate-700'}
+                                    ${hasMyTasks ? 'bg-green-50/60' : ''}
+                                    ${dateTasks.length > 0 ? 'cursor-pointer hover:bg-slate-50' : ''}
+                                `}
+                            >
+                                <div className="flex justify-between items-start">
+                                    <span className={`
+                                        text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full
+                                        ${isTodayDate ? 'bg-green-600 text-white shadow-md shadow-green-200' : ''}
+                                    `}>
+                                        {format(date, 'd')}
+                                    </span>
+                                </div>
+
+                                <div className="mt-2 space-y-1">
+                                    <div className="flex gap-1 flex-wrap">
+                                        {dateTasks.slice(0, 3).map((t, idx) => (
+                                            <div 
+                                                key={idx} 
+                                                className={`w-2 h-2 rounded-full shadow-[0_0_2px_rgba(0,0,0,0.1)] ${
+                                                    t.priority === 'High' ? 'bg-red-500' : 
+                                                    t.priority === 'Medium' ? 'bg-yellow-400' : 'bg-green-400'
+                                                }`}
+                                            />
+                                        ))}
+                                    </div>
+                                    {dateTasks.length > 3 && (
+                                        <p className="text-[9px] font-black text-slate-400">+{dateTasks.length - 3} more</p>
+                                    )}
+                                </div>
+
+                                {/* Popup for tasks */}
+                                {selectedDate && isSameDay(date, selectedDate) && (
+                                    <div 
+                                        ref={popupRef}
+                                        className="absolute left-1/2 -translate-x-1/2 top-full mt-1 w-64 bg-white border border-gray-200 shadow-2xl rounded-2xl z-[100] animate-in zoom-in-95 duration-200"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <div className="p-3 border-b bg-gray-50/50 flex justify-between items-center">
+                                            <span className="text-[10px] font-black text-slate-500 uppercase">
+                                                Tasks due {format(date, 'MMM d')}
+                                            </span>
+                                            <button onClick={() => setSelectedDate(null)}>
+                                                <X size={12} className="text-slate-400 hover:text-slate-600"/>
+                                            </button>
+                                        </div>
+                                        <div className="max-h-[200px] overflow-y-auto p-1.5 custom-scrollbar">
+                                            {dateTasks.map(t => (
+                                                <div 
+                                                    key={t._id}
+                                                    onClick={() => handleTaskClick(t._id)}
+                                                    className="flex items-center gap-3 p-2.5 hover:bg-indigo-50 rounded-xl transition-all cursor-pointer group"
+                                                >
+                                                    <div className={`w-2 h-2 rounded-full shrink-0 ${
+                                                        t.priority === 'High' ? 'bg-red-500' : 
+                                                        t.priority === 'Medium' ? 'bg-yellow-400' : 'bg-green-400'
+                                                    }`} />
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-xs font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
+                                                            {t.title}
+                                                        </p>
+                                                        <div className="flex items-center gap-2 mt-0.5">
+                                                            <span className="text-[9px] text-slate-400 font-medium">
+                                                                Assigned to: {t.assignedTo?.name || 'Unassigned'}
+                                                            </span>
+                                                            <span className={`text-[8px] font-black uppercase px-1 rounded ${
+                                                                t.status === 'Done' ? 'bg-green-100 text-green-700' :
+                                                                t.status === 'In Progress' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'
+                                                            }`}>
+                                                                {t.status}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+import { useRef } from 'react';
+
+const SortableTaskCard = ({ task, onClick, onDelete, groupId, isAdmin, currentUserId, isHighlighted }) => {
     const {
         attributes,
         listeners,
@@ -114,7 +308,11 @@ const SortableTaskCard = ({ task, onClick, onDelete, groupId, isAdmin, currentUs
             style={style}
             {...attributes}
             {...listeners}
-            className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:border-gray-300 hover:shadow-md cursor-pointer transition-all group"
+            className={`bg-white p-4 rounded-xl shadow-sm border hover:border-gray-300 hover:shadow-md cursor-pointer transition-all group ${
+                isHighlighted 
+                ? 'border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.3)] ring-2 ring-green-200' 
+                : 'border-gray-100'
+            }`}
             onClick={handleCardClick}
         >
             <div className="flex justify-between items-start mb-2">
@@ -180,11 +378,19 @@ const GroupDetail = () => {
     const [isAdmin, setIsAdmin] = useState(false);
     const [selectedTask, setSelectedTask] = useState(null);
     const [prioritizing, setPrioritizing] = useState(false);
+    const [highlightedTaskId, setHighlightedTaskId] = useState(null);
+
+    // Clear highlight after 2s
+    useEffect(() => {
+        if (highlightedTaskId) {
+            const timer = setTimeout(() => setHighlightedTaskId(null), 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [highlightedTaskId]);
 
     // Modals
     const [showTaskModal, setShowTaskModal] = useState(false);
     const [showResourceModal, setShowResourceModal] = useState(false);
-    const [resourceType, setResourceType] = useState('file'); // 'file' or 'link'
     const [inviteCode, setInviteCode] = useState(null);
     const [isGeneratingCode, setIsGeneratingCode] = useState(false);
     const [showCodeSettings, setShowCodeSettings] = useState(false);
@@ -223,7 +429,6 @@ const GroupDetail = () => {
     const [selectedUser, setSelectedUser] = useState(null);
     const [taskForm, setTaskForm] = useState({ title: '', description: '', assignedTo: '', status: 'To-Do', priority: 'Medium', dueDate: '', isRecurring: false, emailReminder: false, subtasks: [], dependsOn: [] });
     const [tempSubtask, setTempSubtask] = useState('');
-    const [resourceForm, setResourceForm] = useState({ title: '', url: '', tags: '', description: '' });
     const [fileInput, setFileInput] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -508,35 +713,6 @@ const GroupDetail = () => {
         }
     };
 
-    // Resource Management
-    const handleAddResource = async (e) => {
-        e.preventDefault();
-        const formData = new FormData();
-        formData.append('type', resourceType);
-        formData.append('title', resourceForm.title);
-        formData.append('tags', resourceForm.tags);
-        formData.append('description', resourceForm.description);
-        
-        if (resourceType === 'file') {
-            if (!fileInput) return toast.error('Please select a file');
-            formData.append('file', fileInput);
-        } else {
-            formData.append('url', resourceForm.url);
-        }
-
-        try {
-            await api.post(`/groups/${id}/resources`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            toast.success('Resource added!');
-            setShowResourceModal(false);
-            setResourceForm({ title: '', url: '', tags: '', description: '' });
-            setFileInput(null);
-            fetchData();
-        } catch (error) {
-            toast.error('Failed to add resource');
-        }
-    };
 
     const handleDeleteResource = async (resourceId) => {
         if (!window.confirm('Delete this resource?')) return;
@@ -552,7 +728,7 @@ const GroupDetail = () => {
     const handleDownloadResource = async (url, fileName) => {
         try {
             toast.loading(`Downloading ${fileName}...`, { id: 'download' });
-            const response = await fetch(`http://localhost:5000/${url}`);
+            const response = await fetch(`http://127.0.0.1:5000/${url}`);
             const blob = await response.blob();
             const downloadUrl = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -700,18 +876,22 @@ const GroupDetail = () => {
                                         </thead>
                                         <tbody className="divide-y divide-gray-50">
                                             {group.members.map((m) => {
-                                                const memberTasks = tasks.filter(t => t.assignedTo?._id === m.user._id);
+                                                const memberTasks = tasks.filter(t => {
+                                                    const mId = (m.user?._id || m.user || '').toString();
+                                                    const assignedId = (t.assignedTo?._id || t.assignedTo || '').toString();
+                                                    return assignedId === mId;
+                                                });
                                                 const completed = memberTasks.filter(t => t.status === 'Done').length;
                                                 return (
-                                                    <tr key={m.user._id}>
+                                                    <tr key={m.user?._id || m.user}>
                                                         <td className="py-3">
                                                             <div className="flex items-center gap-2">
                                                                 <div className="w-6 h-6 rounded-full bg-indigo-100 text-[rgb(85,74,228)] flex items-center justify-center text-[10px] font-bold">
-                                                                    {m.user.name?.charAt(0)}
+                                                                    {m.user?.name?.charAt(0) || '?'}
                                                                 </div>
                                                                 <div>
-                                                                    <p className="text-slate-800">{m.user.name}</p>
-                                                                    <p className="text-[10px] text-slate-400">{m.user.email}</p>
+                                                                    <p className="text-slate-800">{m.user?.name || 'Unknown'}</p>
+                                                                    <p className="text-[10px] text-slate-400">{m.user?.email || ''}</p>
                                                                 </div>
                                                             </div>
                                                         </td>
@@ -753,16 +933,26 @@ const GroupDetail = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {/* MINI CALENDAR SECTION */}
+                        <MiniCalendar 
+                            tasks={tasks} 
+                            setActiveTab={setActiveTab} 
+                            currentUserId={user?.id}
+                            setHighlightedTaskId={setHighlightedTaskId}
+                        />
                     </div>
                 )}
 
                 {activeTab === 'tasks' && (
                     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-                        <div className="flex justify-end mb-4">
-                            <Button onClick={() => setShowTaskModal(true)} className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-6 py-2 shadow-sm font-medium">
-                                + Add Task
-                            </Button>
-                        </div>
+                        {isAdmin && (
+                            <div className="flex justify-end mb-4">
+                                <Button onClick={() => setShowTaskModal(true)} className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-6 py-2 shadow-sm font-medium">
+                                    + Add Task
+                                </Button>
+                            </div>
+                        )}
 
                         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -798,6 +988,7 @@ const GroupDetail = () => {
                                                             groupId={id}
                                                             isAdmin={isAdmin}
                                                             currentUserId={user?.id}
+                                                            isHighlighted={task._id === highlightedTaskId}
                                                         />
                                                     ))
                                                 )}
@@ -1281,65 +1472,7 @@ const GroupDetail = () => {
                 </div>
             )}
 
-            {showResourceModal && (
-                <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-                        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-                            <h2 className="text-lg font-bold text-gray-900">{resourceType === 'file' ? 'Upload File' : 'Add Link'}</h2>
-                            <button onClick={() => setShowResourceModal(false)} className="text-gray-400 hover:text-gray-600">
-                                <X size={18} />
-                            </button>
-                        </div>
-                        <div className="p-6">
-                            <form onSubmit={handleAddResource} className="space-y-4">
-                                {resourceType === 'file' ? (
-                                    <div className="space-y-1.5">
-                                        <Label className="text-sm font-medium text-gray-700">File <span className="text-red-500">*</span></Label>
-                                        <div className="flex items-center gap-3">
-                                            <input 
-                                                type="file" 
-                                                className="hidden" 
-                                                id="file-upload" 
-                                                accept=".pdf,.jpg,.jpeg,.png,.gif,.docx,.pptx,.xlsx,.doc,.ppt,.xls,.txt,.csv,.zip"
-                                                onChange={e => setFileInput(e.target.files[0])} 
-                                            />
-                                            <label htmlFor="file-upload" className="cursor-pointer bg-indigo-50 text-[rgb(85,74,228)] px-4 py-2 rounded-lg text-sm font-bold shadow-sm hover:bg-indigo-100 transition-colors">
-                                                Choose File
-                                            </label>
-                                            <span className="text-sm text-gray-500">{fileInput ? fileInput.name : 'No file chosen'}</span>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-1.5">
-                                        <Label className="text-sm font-medium text-gray-700">URL <span className="text-red-500">*</span></Label>
-                                        <Input required type="url" placeholder="https://..." className="rounded-lg h-10 border-gray-200 text-sm" value={resourceForm.url} onChange={e => setResourceForm({...resourceForm, url: e.target.value})} />
-                                    </div>
-                                )}
-                                <div className="space-y-1.5">
-                                    <Label className="text-sm font-medium text-gray-700">Title <span className="text-red-500">*</span></Label>
-                                    <Input required placeholder={resourceType === 'file' ? "e.g. Lecture Notes Week 5" : "e.g. Official Docs"} className="rounded-lg h-10 border-gray-200 text-sm" value={resourceForm.title} onChange={e => setResourceForm({...resourceForm, title: e.target.value})} />
-                                </div>
-                                {resourceType === 'link' && (
-                                    <div className="space-y-1.5">
-                                        <Label className="text-sm font-medium text-gray-700">Description</Label>
-                                        <textarea placeholder="Optional description.." className="w-full rounded-lg border border-gray-200 p-3 min-h-[80px] text-sm outline-none focus:ring-1 focus:ring-indigo-500" value={resourceForm.description} onChange={e => setResourceForm({...resourceForm, description: e.target.value})} />
-                                    </div>
-                                )}
-                                <div className="space-y-1.5">
-                                    <Label className="text-sm font-medium text-gray-700">Tags (comma-separated)</Label>
-                                    <Input placeholder={resourceType === 'file' ? "e.g. notes, week5, exam" : "e.g. reference, tutorial"} className="rounded-lg h-10 border-gray-200 text-sm" value={resourceForm.tags} onChange={e => setResourceForm({...resourceForm, tags: e.target.value})} />
-                                </div>
-                                <div className="flex gap-3 pt-4">
-                                    <Button type="button" variant="outline" onClick={() => setShowResourceModal(false)} className="flex-1 rounded-lg border-gray-200 text-gray-700 hover:bg-gray-50 font-medium">Cancel</Button>
-                                    <Button type="submit" className="flex-1 rounded-lg bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white shadow-sm font-medium">
-                                        {resourceType === 'file' ? 'Upload' : 'Add Link'}
-                                    </Button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            )}
+
         </div>
     );
 };

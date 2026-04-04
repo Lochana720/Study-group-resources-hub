@@ -107,12 +107,27 @@ const NotificationBell = () => {
                                         key={notification._id}
                                         className={`p-4 transition-colors ${!notification.isRead ? 'bg-indigo-50/50' : 'hover:bg-gray-50'}`}
                                     >
-                                        <p className="text-sm text-gray-800 leading-relaxed">
+                                        <div className="flex justify-between items-start mb-1">
+                                            <p className="text-sm font-bold text-slate-800 line-clamp-1">
+                                                {notification.title || 'Notification'}
+                                            </p>
+                                            {!notification.isRead && (
+                                                <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0 ml-2 mt-1.5" />
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                                             {notification.message}
                                         </p>
-                                        <span className="text-[10px] text-gray-400 mt-1 block">
-                                            {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-                                        </span>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            <span className="text-[10px] text-gray-400">
+                                                {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                                            </span>
+                                            {notification.type && (
+                                                <span className="text-[9px] font-bold text-indigo-500 uppercase bg-indigo-50 px-1 rounded">
+                                                    {notification.type}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
