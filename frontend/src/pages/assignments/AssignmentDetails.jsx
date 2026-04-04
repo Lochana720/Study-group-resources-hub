@@ -90,9 +90,9 @@ export default function AssignmentDetails() {
   if (loading || !assignment) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <div className="w-10 h-10 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mb-4"></div>
+        <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
         <p className="text-slate-500 font-medium animate-pulse">
-          Loading details...
+          Loading assignment data...
         </p>
       </div>
     );
@@ -104,9 +104,9 @@ export default function AssignmentDetails() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <button
           onClick={() => navigate("/assignments")}
-          className="group flex items-center gap-2 text-slate-500 hover:text-purple-600 font-medium transition-colors w-fit"
+          className="group flex items-center gap-2 text-slate-500 hover:text-blue-600 font-medium transition-colors w-fit"
         >
-          <div className="p-2 bg-slate-100 rounded-full group-hover:bg-purple-100 transition-colors">
+          <div className="p-2 bg-slate-100 rounded-full group-hover:bg-blue-100 transition-colors">
             <ArrowLeft className="w-4 h-4" />
           </div>
           Back to Assignments
@@ -131,7 +131,7 @@ export default function AssignmentDetails() {
                   /*className={`text-[11px] uppercase tracking-wider font-bold px-3 py-1 mb-2 ${
                     isOverdue
                       ? "bg-red-100 text-red-700"
-                      : "bg-purple-100 text-purple-700"
+                      : "bg-blue-100 text-blue-700"
                   }`}*/
                 >
                   {/*isOverdue ? "Overdue" : "In Progress"*/}
@@ -140,7 +140,7 @@ export default function AssignmentDetails() {
                   {assignment.title}
                 </CardTitle>
                 <div className="flex items-center gap-2 text-slate-500 font-medium">
-                  <span className="text-purple-600 font-semibold">
+                  <span className="text-blue-600 font-semibold">
                     {assignment.course}
                   </span>
                 </div>
@@ -198,7 +198,7 @@ export default function AssignmentDetails() {
               </div>
 
               <div className="flex items-center gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50">
-                <div className="p-3 rounded-full bg-purple-100 text-purple-600">
+                <div className="p-3 rounded-full bg-blue-100 text-blue-600">
                   <Clock className="h-5 w-5" />
                 </div>
                 <div>
@@ -217,13 +217,13 @@ export default function AssignmentDetails() {
                 <span className="font-bold text-slate-700">
                   Overall Progress
                 </span>
-                <span className="font-bold text-purple-600 text-lg">
+                <span className="font-bold text-blue-600 text-lg">
                   {progressPercent}%
                 </span>
               </div>
               <Progress
                 value={progressPercent}
-                className="h-3 bg-slate-100 [&>div]:bg-purple-600 rounded-full transition-all duration-500"
+                className="h-3 bg-slate-100 [&>div]:bg-blue-600 rounded-full transition-all duration-500"
               />
             </div>
 
@@ -247,7 +247,7 @@ export default function AssignmentDetails() {
                       className={`group flex flex-col p-4 rounded-xl border transition-all duration-200 ${
                         s.completed
                           ? "bg-slate-50 border-slate-200/60"
-                          : "bg-white border-slate-200 hover:border-purple-300 hover:shadow-md hover:shadow-purple-50"
+                          : "bg-white border-slate-200 hover:border-blue-300 hover:shadow-md hover:shadow-blue-50"
                       }`}
                     >
                       <div
@@ -265,22 +265,22 @@ export default function AssignmentDetails() {
                             {s.completed ? (
                               <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                             ) : (
-                              <Circle className="w-5 h-5 text-slate-300 group-hover:text-purple-400" />
+                              <Circle className="w-5 h-5 text-slate-300 group-hover:text-blue-400" />
                             )}
                           </div>
                           <span
                             className={`text-sm sm:text-base font-medium transition-colors ${
                               s.completed
                                 ? "line-through text-slate-400"
-                                : "text-slate-700 group-hover:text-purple-900"
+                                : "text-slate-700 group-hover:text-blue-900"
                             }`}
                           >
                             {s.title}
                           </span>
                         </div>
                         {s.estimatedHours > 0 && (
-                          <div className="flex-shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-md border border-slate-200/50 mt-0.5 group-hover:border-purple-200 transition-colors">
-                            <Clock className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-500 transition-colors" />
+                          <div className="flex-shrink-0 flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-md border border-slate-200/50 mt-0.5 group-hover:border-blue-200 transition-colors">
+                            <Clock className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                             {s.estimatedHours}{" "}
                             {s.estimatedHours === 1 ? "hr" : "hrs"}
                           </div>
