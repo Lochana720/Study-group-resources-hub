@@ -33,7 +33,7 @@ const groupSchema = new mongoose.Schema({
   inviteCode: {
     type: String,
     unique: true,
-    sparse: true
+    index: { sparse: true }
   },
   inviteCodeExpires: {
     type: Date

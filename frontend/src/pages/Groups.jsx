@@ -65,14 +65,24 @@ const Groups = () => {
         
         try {
             setSubmitting(true);
+            console.log('Creating group with:', { name: newGroup.name, description: newGroup.description });
             const { data } = await api.post('/groups', newGroup);
+            console.log('Group created successfully:', data);
             toast.success('Group created successfully!');
             setGroups([data.data, ...groups]);
             setShowCreateModal(false);
             setNewGroup({ name: '', description: '' });
             navigate(`/groups/${data.data._id}`);
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Failed to create group');
+            console.error('Group creation error:', error);
+            console.error('Full error object:', error);
+            if (error.response) {
+                console.error('Error response status:', error.response.status);
+                console.error('Error response data:', error.response.data);
+            }
+            const errorMessage = error.response?.data?.message || error.message || 'Failed to create group (500 Server Error)';
+            console.error('Final error message:', errorMessage);
+            toast.error(errorMessage);
         } finally {
             setSubmitting(false);
         }
@@ -157,8 +167,11 @@ const Groups = () => {
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {groups.map((group) => {
-                        const isAdmin = group.members.find(m => m.user._id === group.createdBy)?.user._id === group.createdBy; // Simplified for UI
-                        // Note: In real app, check against current user ID from AuthContext
+                        // Safer isAdmin check that handles both populated and unpopulated member user data
+                        const isAdmin = group.members.some(m => {
+                            const memberId = typeof m.user === 'object' ? m.user?._id : m.user;
+                            return memberId === group.createdBy;
+                        });
                         
                         return (
                             <div 
@@ -171,7 +184,7 @@ const Groups = () => {
                                             <Users size={22} />
                                         </div>
                                         <Badge variant="outline" className={`px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200 font-medium text-xs rounded-full`}>
-                                            {group.createdBy === group.members[0].user._id ? 'Admin' : 'Member'}
+                                            {isAdmin ? 'Admin' : 'Member'}
                                         </Badge>
                                     </div>
                                     <div className="mb-4">
@@ -235,9 +248,9 @@ const Groups = () => {
                             <h2 className="text-2xl font-bold text-gray-900 mb-2">Create Study Group</h2>
                             <p className="text-gray-500 mb-8">Build a space to collaborate with your fellow students.</p>
 
-                            <form onSubmit={handleCreateGroup} className="space-y-6">
+                            <form onSubmit={handleCreateGroup} className="space-y-6" noValidate>
                                 <div className="space-y-2">
-                                    <Label htmlFor="name" className="text-sm font-bold text-gray-700">Group Name</Label>
+                                    <Label htmlFor="name" className="text-sm font-bold text-gray-700">Group Name <span className="text-red-500">*</span></Label>
                                     <Input 
                                         id="name"
                                         placeholder="E.g. Advanced Calculus Study Squad" 
@@ -245,6 +258,8 @@ const Groups = () => {
                                         value={newGroup.name}
                                         onChange={(e) => setNewGroup({...newGroup, name: e.target.value})}
                                         required
+                                        minLength={2}
+                                        maxLength={50}
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -256,6 +271,7 @@ const Groups = () => {
                                         className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 p-4 text-sm resize-none outline-none border focus:ring-2"
                                         value={newGroup.description}
                                         onChange={(e) => setNewGroup({...newGroup, description: e.target.value})}
+                                        maxLength={500}
                                     />
                                 </div>
                                 <div className="flex items-center gap-3 pt-4">
@@ -269,7 +285,7 @@ const Groups = () => {
                                     </Button>
                                     <Button 
                                         type="submit"
-                                        disabled={submitting}
+                                        disabled={submitting || !newGroup.name.trim()}
                                         className="flex-1 rounded-xl py-6 bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100"
                                     >
                                         {submitting ? (

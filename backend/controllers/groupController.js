@@ -10,30 +10,71 @@ import Notification from '../models/Notification.js';
 // @access  Private
 export const createGroup = async (req, res) => {
   try {
+    console.log('📝 Create group request received');
     const { name, description } = req.body;
 
+    console.log('📋 Request body:', { name, description });
+    console.log('👤 User ID:', req.user._id);
+
     if (!name || !name.trim()) {
+      console.error('❌ Validation error: Group name is required');
       return res.status(400).json({ success: false, message: 'Group name is required' });
     }
 
+    // Create group first
+    console.log('🔄 Creating group in database...');
     const group = await Group.create({
-      name,
-      description,
+      name: name.trim(),
+      description: description ? description.trim() : '',
       createdBy: req.user._id,
       members: [{ user: req.user._id, role: 'admin' }]
     });
+    console.log('✅ Group created:', group._id);
 
-    // Create contribution record for the creator
-    await Contribution.create({
-      group: group._id,
-      user: req.user._id,
-      score: 0,
-      activities: []
-    });
+    try {
+      // Create contribution record for the creator
+      console.log('🔄 Creating contribution record...');
+      await Contribution.create({
+        group: group._id,
+        user: req.user._id,
+        score: 0,
+        activities: []
+      });
+      console.log('✅ Contribution created');
+    } catch (contributionError) {
+      // Log the error but don't fail the entire group creation
+      console.error('❌ Error creating initial contribution:', contributionError.message);
+      // Attempt cleanup if contribution creation fails
+      try {
+        await Group.findByIdAndDelete(group._id);
+        console.log('⚠️ Rolled back group creation');
+      } catch (deleteError) {
+        console.error('❌ Error rolling back group creation:', deleteError.message);
+      }
+      throw new Error('Failed to initialize group contribution tracking: ' + contributionError.message);
+    }
 
-    res.status(201).json({ success: true, data: group });
+    // Populate the group details to match what the frontend expects
+    const populatedGroup = await Group.findById(group._id).populate('members.user', 'name email');
+
+    console.log('✅ Group creation successful');
+    res.status(201).json({ success: true, data: populatedGroup });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('❌ Group creation error:', error);
+    
+    // Check for duplicate key error specifically for inviteCode if possible
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern || {}).join(', ');
+      return res.status(400).json({ 
+        success: false, 
+        message: `A group with this ${field} already exists. Please try again.` 
+      });
+    }
+
+    res.status(500).json({ 
+      success: false, 
+      message: error.message || 'Failed to create group' 
+    });
   }
 };
 

@@ -8,10 +8,19 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const stored = localStorage.getItem("auth");
   if (stored) {
-    const { token } = JSON.parse(stored);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    try {
+      const { token } = JSON.parse(stored);
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+        console.log('✅ Auth token attached to request');
+      } else {
+        console.warn('⚠️ Token found but is empty');
+      }
+    } catch (e) {
+      console.error('❌ Failed to parse auth token:', e);
     }
+  } else {
+    console.warn('⚠️ No auth token in localStorage');
   }
   return config;
 });
