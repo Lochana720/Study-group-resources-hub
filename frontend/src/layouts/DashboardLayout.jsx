@@ -227,8 +227,8 @@ const DashboardLayout = () => {
 
         {/* HEADER */}
         <header className={`
-          h-20 bg-white/70 backdrop-blur-xl border-slate-200/60
-          flex justify-between items-center px-4 md:px-8 z-30 transition-all duration-300
+          h-16 bg-white/70 backdrop-blur-xl border-slate-200/60
+          flex justify-between items-center px-4 md:px-6 z-30 transition-all duration-300
           border-b ${scrolled ? "shadow-sm border-slate-200 bg-white/90" : "border-transparent"}
         `}>
           <div className="flex items-center gap-4">
@@ -242,7 +242,7 @@ const DashboardLayout = () => {
             </button>
 
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              <h1 className="text-lg font-bold text-slate-800 tracking-tight">
                 {currentNav?.label || "Dashboard"}
               </h1>
             </div>
@@ -313,7 +313,7 @@ const DashboardLayout = () => {
         {/* PAGE CONTENT */}
         <main
           id="main-scroll-area"
-          className="flex-1 overflow-y-auto p-4 md:p-8"
+          className="flex-1 overflow-y-auto p-1"
           onScroll={(e) => setScrolled(e.target.scrollTop > 10)}
         >
           <div className="mx-auto h-full">

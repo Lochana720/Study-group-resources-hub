@@ -353,9 +353,9 @@ const Calendar = () => {
           ref={drag}
           onClick={(e) => { e.stopPropagation(); onClick && onClick(); }}
           title={task.title}
-          className={`${task.color} text-white rounded-md px-2 py-0.5 flex items-center gap-1.5 min-w-0 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:brightness-110 transition-all`}
+          className={`${task.color} text-white rounded px-1.5 py-px flex items-center gap-1 min-w-0 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:brightness-110 transition-all`}
         >
-          <span className="text-[10px] font-bold truncate leading-tight flex-1">{task.title}</span>
+          <span className="text-[9px] font-bold truncate leading-none flex-1">{task.title}</span>
           {task.isIntegrated && <span className="text-[7px] font-black bg-white/30 px-1 rounded shrink-0">SYNC</span>}
         </div>
       );
@@ -448,27 +448,27 @@ const Calendar = () => {
       <div
         ref={drop}
         onClick={() => handleDateClick(day)}
-        className={`h-36 border border-slate-100 p-2 cursor-pointer transition-all relative group flex flex-col ${
+        className={`border border-slate-100 p-1.5 cursor-pointer transition-all relative group flex flex-col overflow-hidden ${
           isSelected ? "bg-indigo-50 border-indigo-300 shadow-sm" : "hover:bg-slate-50/80 bg-white"
         } ${isOver ? "bg-indigo-100 ring-2 ring-indigo-400 ring-inset scale-[0.98]" : ""}`}
       >
         <div className="flex justify-between items-start shrink-0">
           <span
-            className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full shrink-0 ${
+            className={`text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full shrink-0 ${
               isToday ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-slate-600 hover:bg-slate-100"
             }`}
           >
             {day}
           </span>
           {dayTasks.length > 0 && (
-            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
+            <span className={`text-[8px] font-black px-1 py-px rounded-full ${
               dayTasks.length >= 3 ? "bg-orange-100 text-orange-600" : "bg-slate-100 text-slate-500"
             }`}>
               {dayTasks.length}/3
             </span>
           )}
         </div>
-        <div className="mt-1.5 flex-1 space-y-1 min-h-0 overflow-hidden">
+        <div className="mt-0.5 flex-1 space-y-0.5 min-h-0 overflow-hidden">
           {visibleTasks.map((task) => (
             <DraggableTask
               key={task.id}
@@ -493,7 +493,7 @@ const Calendar = () => {
     const days = [];
 
     for (let i = 0; i < firstDay; i++) {
-      days.push(<div key={`empty-${i}`} className="h-24 bg-slate-50/50 border border-slate-100"></div>);
+      days.push(<div key={`empty-${i}`} className="bg-slate-50/50 border border-slate-100"></div>);
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
@@ -694,13 +694,13 @@ const Calendar = () => {
   const selectedTasks = tasksByDate[toDateKey(selectedDate)] || [];
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-100px)] gap-6 p-4">
-      <div className="flex-1 bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-2xl shadow-indigo-100/50 border border-white/20 flex flex-col overflow-hidden transition-all duration-500">
+    <div className="flex flex-col lg:flex-row h-full gap-2">
+      <div className="flex-1 bg-white/70 backdrop-blur-xl rounded-2xl shadow-2xl shadow-indigo-100/50 border border-white/20 flex flex-col overflow-hidden transition-all duration-500">
         <div className="flex flex-col border-b border-slate-100 bg-white/40">
           {/* Row 1: Title and Navigation Navigation */}
-          <div className="px-6 py-4 flex justify-between items-center border-b border-slate-100/50">
-            <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tighter">
-              <div className="p-2 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-200"><CalendarIcon className="text-white" size={24} /></div>
+          <div className="px-4 py-1 flex justify-between items-center border-b border-slate-100/50">
+            <h2 className="text-lg font-black text-slate-800 flex items-center gap-2 tracking-tighter">
+              <div className="p-1.5 bg-indigo-600 rounded-lg shadow-lg shadow-indigo-200"><CalendarIcon className="text-white" size={20} /></div>
               <span>{currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
             </h2>
             <div className="flex items-center gap-2">
@@ -711,14 +711,14 @@ const Calendar = () => {
           </div>
           
           {/* Row 2: Search, Filter, and Views */}
-          <div className="px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/50">
+          <div className="px-4 py-1 flex flex-col sm:flex-row justify-between items-center gap-2 bg-slate-50/50">
             <div className="w-full sm:flex-1 max-w-md relative group">
               <input
                 type="text"
                 placeholder="Search assignments..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-white border-2 border-slate-300 rounded-2xl py-2 pl-12 pr-10 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-600 transition-all shadow-sm group-hover:border-slate-400"
+                className="w-full bg-white border-2 border-slate-300 rounded-xl py-1 pl-10 pr-8 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-600 transition-all shadow-sm group-hover:border-slate-400"
               />
               <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors">
                 <Search size={18} strokeWidth={3} />
@@ -744,7 +744,7 @@ const Calendar = () => {
                 {taskTypes.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
               
-              <div className="flex bg-slate-200/60 p-1.5 rounded-2xl shadow-inner min-w-[240px] justify-between">
+              <div className="flex bg-slate-200/60 p-1 rounded-xl shadow-inner min-w-[200px] justify-between">
                 {["month", "week", "day"].map((v) => (
                   <button 
                     key={v} 
@@ -764,16 +764,16 @@ const Calendar = () => {
         </div>
         {view !== "day" && (
           <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (<div key={day} className="py-2 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">{day}</div>))}
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (<div key={day} className="py-0.5 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{day}</div>))}
           </div>
         )}
-        <div className="flex-1 overflow-y-auto">
-          {view === "month" && <div className="grid grid-cols-7 h-full">{renderCalendarDays()}</div>}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          {view === "month" && <div className="grid grid-cols-7 h-full" style={{ gridAutoRows: '1fr' }}>{renderCalendarDays()}</div>}
           {view === "week" && renderWeekView()}
           {view === "day" && renderDayView()}
         </div>
       </div>
-      <div className="w-full lg:w-96 bg-white/60 backdrop-blur-2xl rounded-[2rem] shadow-2xl shadow-indigo-100/40 border border-white/20 flex flex-col transition-all duration-500 border-l-0 lg:border-l border-indigo-50/50">
+      <div className="w-full lg:w-80 bg-white/60 backdrop-blur-2xl rounded-2xl shadow-2xl shadow-indigo-100/40 border border-white/20 transition-all duration-500 border-l-0 lg:border-l border-indigo-50/50 grid grid-rows-[auto_1fr_auto]">
         <div className="p-6 border-b border-indigo-50/50 bg-gradient-to-br from-indigo-50/50 to-violet-50/50 rounded-t-[2rem]">
           <h3 className="text-2xl font-black text-slate-800 tracking-tighter mb-1">{selectedDate.toLocaleDateString("en-US", { weekday: "long" })}</h3>
           <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em]">{selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
@@ -795,8 +795,13 @@ const Calendar = () => {
           </div>
         </div>
         
-        <div className="flex-1 px-6 py-4 overflow-y-auto flex flex-col">
-          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-3 px-1 sticky top-0 py-1 bg-white/70 backdrop-blur-md z-10 rounded">Scheduled Tasks</h4>
+        <div className="px-6 py-4 overflow-y-auto min-h-[180px]" style={{ scrollbarWidth: 'thin', scrollbarColor: '#c7d2fe transparent' }}>
+          <div className="flex items-center justify-between mb-3 px-1 sticky top-0 py-1.5 bg-white/80 backdrop-blur-md z-10 rounded-lg">
+            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em]">Scheduled Tasks</h4>
+            <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${selectedTasks.length > 0 ? 'bg-indigo-100 text-indigo-600' : 'bg-slate-100 text-slate-400'}`}>
+              {selectedTasks.length} {selectedTasks.length === 1 ? 'TASK' : 'TASKS'}
+            </span>
+          </div>
           <div className="space-y-3 pb-2">
             {selectedTasks.length > 0 ? (
               selectedTasks.map((task) => (
@@ -809,27 +814,34 @@ const Calendar = () => {
                 />
               ))
             ) : (
-              <div className="text-center py-10 text-slate-400 bg-white/40 rounded-2xl border border-dashed border-slate-200">
+              <div className="text-center py-8 text-slate-400 bg-white/40 rounded-2xl border border-dashed border-slate-200">
                 <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3"><CalendarIcon size={20} /></div>
-                <p>No events for this day.</p>
-                <button onClick={() => openAddModal(selectedDate)} className="mt-4 text-indigo-600 font-black text-[10px] uppercase tracking-widest hover:underline">+ ADD EVENT</button>
+                <p className="text-sm font-semibold">No events for this day.</p>
+                <p className="text-[10px] mt-1 text-slate-300">Click below to add a new task</p>
+                <button onClick={() => openAddModal(selectedDate)} className="mt-3 text-indigo-600 font-black text-[10px] uppercase tracking-widest hover:underline">+ ADD EVENT</button>
               </div>
             )}
           </div>
         </div>
         
-        <div className="p-6 border-t border-slate-100 bg-slate-50/50 rounded-b-[2rem]">
+        <div className="p-6 border-t border-slate-100 bg-slate-50/50 rounded-b-[2rem] shrink-0">
           <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-3 px-1">Quick Actions</h4>
           <div className="space-y-3">
+            {selectedTasks.length < 3 ? (
+              <button onClick={() => openAddModal(selectedDate)} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[11px] uppercase tracking-widest shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition flex items-center justify-center gap-2">
+                <Plus size={18} strokeWidth={3} /> ADD NEW TASK
+              </button>
+            ) : (
+              <button disabled className="w-full py-3 bg-slate-300 text-slate-500 rounded-xl font-black text-[11px] uppercase tracking-widest cursor-not-allowed flex items-center justify-center gap-2 opacity-70">
+                <AlertCircle size={16} strokeWidth={3} /> DAILY LIMIT REACHED (3/3)
+              </button>
+            )}
             <button 
               onClick={handleSeedDemo} 
-              className="w-full py-3 bg-white border-2 border-indigo-600 text-indigo-600 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-50 hover:bg-indigo-50 transition flex items-center justify-center gap-2 group"
+              className="w-full py-2.5 bg-slate-200/50 text-slate-600 hover:bg-slate-200 hover:text-slate-800 rounded-xl font-bold text-[10px] uppercase tracking-widest transition flex items-center justify-center gap-2 group"
             >
-              <Target size={18} className="group-hover:rotate-12 transition-transform" /> 
-              AUTO-SEED DEMO DATA
-            </button>
-            <button onClick={() => openAddModal(selectedDate)} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition flex items-center justify-center gap-2">
-              <Plus size={20} /> ADD NEW TASK
+              <Target size={16} className="group-hover:rotate-12 transition-transform" /> 
+              LOAD SAMPLE TASKS
             </button>
           </div>
         </div>
