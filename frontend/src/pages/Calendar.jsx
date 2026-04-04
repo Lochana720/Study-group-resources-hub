@@ -22,6 +22,7 @@ import {
   toDateKey,
 } from "../utils/studyTasks";
 import calendarApi from "../api/calendarApi";
+import assignmentApi from "../api/assignmentApi";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import Toast from "../components/ui/Toast";
@@ -41,6 +42,7 @@ const getDefaultFormData = (dateValue) => ({
   type: "deadline",
   status: "Pending",
   estimatedHours: 2,
+  repeat: "None",
 });
 
 const isValidTime = (time) => /^([01]\d|2[0-3]):([0-5]\d)$/.test(time);
@@ -64,16 +66,33 @@ const Calendar = () => {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const data = await calendarApi.getTasks();
-      const mappedTasks = data.map(t => ({
+      const [calendarData, assignmentData] = await Promise.all([
+        calendarApi.getTasks(),
+        assignmentApi.getAssignments().catch(() => []), 
+      ]);
+
+      const mappedCalendarTasks = calendarData.map((t) => ({
         ...t,
         id: t._id,
-        date: toDateKey(t.date), // Ensure date is string YYYY-MM-DD
+        date: toDateKey(t.date),
         time: t.startTime || t.time,
         color: getTypeColor(t.type),
-        weight: getTypeWeight(t.type)
+        weight: getTypeWeight(t.type),
       }));
-      setTasks(mappedTasks);
+
+      const mappedAssignments = assignmentData.map((a) => ({
+        id: `a-${a._id}`,
+        title: `[ASGN] ${a.title}`,
+        date: toDateKey(a.deadline),
+        time: "23:59",
+        type: "deadline",
+        status: a.status || "Pending",
+        estimatedHours: 0,
+        color: "bg-rose-600",
+        isIntegrated: true,
+      }));
+
+      setTasks([...mappedCalendarTasks, ...mappedAssignments]);
     } catch (error) {
       console.error("Error fetching tasks:", error);
       setFormBannerError("Failed to load tasks from server.");
@@ -88,7 +107,6 @@ const Calendar = () => {
 
   const tasksByDate = useMemo(() => {
     return tasks.reduce((accumulator, task) => {
-      // Apply filters
       const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesType = filterType === "all" || task.type === filterType;
 
@@ -133,6 +151,7 @@ const Calendar = () => {
   };
 
   const openEditModal = (task) => {
+    if (task.isIntegrated) return; // Prevent editing integrated assignments directly
     setErrors({});
     setFormBannerError("");
     setIsAddOpen(false);
@@ -144,6 +163,7 @@ const Calendar = () => {
       type: task.type,
       status: task.status,
       estimatedHours: task.estimatedHours || 2,
+      repeat: task.repeat || "None",
     });
     setIsEditOpen(true);
   };
@@ -168,17 +188,15 @@ const Calendar = () => {
     if (!formData.type) nextErrors.type = "Please select a task type.";
     
     const hoursNum = parseFloat(formData.estimatedHours) || 0;
-    if (hoursNum < 0.5 || hoursNum > 8) {
-      nextErrors.estimatedHours = "Duration must be between 0.5 and 8 hours.";
+    if (hoursNum < 0 || hoursNum > 8) {
+      nextErrors.estimatedHours = "Duration must be between 0 and 8 hours.";
     }
 
     if (Object.keys(nextErrors).length === 0) {
-      // Check duplicate
       if (isDuplicateTask(tasks, formData, mode === "edit" ? editingTaskId : undefined)) {
         nextErrors.duplicate = "Duplicate task detected for same title, date, and time.";
       }
       
-      // Check limits (3 tasks, 8 hours)
       const dateKey = toDateKey(formData.date);
       const dayTasks = tasksByDate[dateKey] || [];
       const tasksOnDate = mode === "edit" 
@@ -210,13 +228,14 @@ const Calendar = () => {
         type: formData.type,
         status: "Pending",
         estimatedHours: Number(formData.estimatedHours),
+        repeat: formData.repeat,
       };
       await calendarApi.createTask(taskData);
       await fetchTasks();
-      setToast({ message: "Assignment scheduled successfully!", type: "success" });
+      setToast({ message: "ASSIGNMENT SCHEDULED SUCCESSFULLY!", type: "success" });
       closeAddModal();
     } catch (error) {
-      setToast({ message: error.response?.data?.message || "Failed to create task.", type: "error" });
+      setToast({ message: error.response?.data?.message || "FAILED TO CREATE TASK.", type: "error" });
     }
   };
 
@@ -231,25 +250,39 @@ const Calendar = () => {
         type: formData.type,
         status: formData.status,
         estimatedHours: Number(formData.estimatedHours),
+        repeat: formData.repeat,
       };
       await calendarApi.updateTask(editingTaskId, taskData);
       await fetchTasks();
-      setToast({ message: "Great! Your assignment has been updated successfully.", type: "success" });
+      setToast({ message: "GREAT! YOUR ASSIGNMENT HAS BEEN UPDATED SUCCESSFULLY.", type: "success" });
       closeEditModal();
     } catch (error) {
-      setToast({ message: error.response?.data?.message || "Failed to update task.", type: "error" });
+      setToast({ message: error.response?.data?.message || "FAILED TO UPDATE TASK.", type: "error" });
     }
   };
 
   const handleDeleteTask = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this assignment?")) return;
+    if (!window.confirm("ARE YOU SURE YOU WANT TO DELETE THIS ASSIGNMENT?")) return;
     try {
       await calendarApi.deleteTask(id);
       await fetchTasks();
-      setToast({ message: "Assignment deleted successfully!", type: "success" });
+      setToast({ message: "ASSIGNMENT DELETED SUCCESSFULLY!", type: "success" });
       closeEditModal();
     } catch (error) {
-      setToast({ message: "Failed to delete task.", type: "error" });
+      setToast({ message: "FAILED TO DELETE TASK.", type: "error" });
+    }
+  };
+
+  const handleSeedDemo = async () => {
+    try {
+      setLoading(true);
+      await calendarApi.seedDemoData();
+      await fetchTasks();
+      setToast({ message: "DEMO DATA SEEDED! READY FOR PRESENTATION.", type: "success" });
+    } catch (error) {
+      setToast({ message: "FAILED TO SEED DEMO DATA.", type: "error" });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -264,6 +297,10 @@ const Calendar = () => {
   };
 
   const moveTask = async (task, targetDateKey) => {
+    if (task.isIntegrated) {
+      setToast({ message: "CANNOT MOVE INTEGRATED ASSIGNMENTS.", type: "error" });
+      return;
+    }
     if (task.date === targetDateKey) return;
 
     const dayTasks = tasksByDate[targetDateKey] || [];
@@ -283,9 +320,9 @@ const Calendar = () => {
     try {
       await calendarApi.updateTask(task.id, { ...task, date: targetDateKey });
       await fetchTasks();
-      setToast({ message: "Assignment rescheduled successfully!", type: "success" });
+      setToast({ message: "ASSIGNMENT RESCHEDULED SUCCESSFULLY!", type: "success" });
     } catch (error) {
-      setToast({ message: "Failed to update task location.", type: "error" });
+      setToast({ message: "FAILED TO UPDATE TASK LOCATION.", type: "error" });
     }
   };
 
@@ -305,8 +342,18 @@ const Calendar = () => {
         title={task.title}
         className={`${className} ${isDragging ? "opacity-50 grayscale cursor-grabbing" : "cursor-grab"}`}
       >
-        <div className={`w-2 h-2 rounded-full ring-2 ring-white/30 ${task.color}`}></div>
-        <span className="text-[10px] font-bold truncate hidden sm:block leading-none tracking-tight">{task.title}</span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className={`w-2 h-2 rounded-full ring-2 ring-white/30 shrink-0 ${task.color}`}></div>
+          <span className="text-[10px] font-bold truncate hidden sm:block leading-none tracking-tight uppercase">{task.title}</span>
+        </div>
+        <div className="flex gap-1 ml-auto shrink-0">
+          {task.type === "meeting" && (
+            <span className="text-[7px] font-black bg-emerald-100 text-emerald-700 px-1 rounded-sm leading-none py-0.5">GROUP</span>
+          )}
+          {task.isIntegrated && (
+            <span className="text-[7px] font-black bg-rose-100 text-rose-700 px-1 rounded-sm leading-none py-0.5">SYNC</span>
+          )}
+        </div>
       </div>
     );
   };
@@ -392,7 +439,6 @@ const Calendar = () => {
       const isToday = new Date().toDateString() === dateObj.toDateString();
       const dayTasks = tasksByDate[toDateKey(dateObj)] || [];
 
-      // Wrapping each week day in a useDrop
       const DroppableWeekDay = ({ dateObj, isToday, dayTasks }) => {
         const [{ isOver }, drop] = useDrop(() => ({
           accept: ItemTypes.TASK,
@@ -484,7 +530,7 @@ const Calendar = () => {
       <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="w-full max-w-lg bg-white/95 backdrop-blur-3xl rounded-[2.5rem] border border-white/40 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.15)] overflow-hidden animate-in fade-in zoom-in duration-300">
           <div className="p-7 bg-gradient-to-br from-indigo-50/80 to-violet-50/80 border-b border-indigo-100/50 flex justify-between items-center">
-            <h3 className="text-2xl font-black text-slate-800 tracking-tight">{isEditMode ? "Manage Assignment" : "Schedule New Task"}</h3>
+            <h3 className="text-2xl font-black text-slate-800 tracking-tight">{isEditMode ? "MANAGE ASSIGNMENT" : "SCHEDULE NEW TASK"}</h3>
             <button onClick={isEditMode ? closeEditModal : closeAddModal} className="text-slate-500 hover:text-slate-700 p-2 hover:bg-white/50 rounded-full transition-colors"><X size={20} /></button>
           </div>
           <div className="p-5 space-y-4">
@@ -514,19 +560,27 @@ const Calendar = () => {
                   {taskTypes.map((type) => (<option value={type} key={type} className="capitalize">{type}</option>))}
                 </select>
               </div>
+              <div>
+                <label className="text-xs font-black text-slate-500 uppercase tracking-widest pl-1">Repeat Task</label>
+                <select value={formData.repeat || "None"} onChange={(e) => onFormChange("repeat", e.target.value)} className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white/50 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
+                  <option value="None">No Repeat</option>
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                </select>
+              </div>
               {isEditMode && (
                 <div>
                   <label className="text-sm font-semibold text-slate-700">Status</label>
                   <select value={formData.status} onChange={(e) => onFormChange("status", e.target.value)} className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white/50 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all">
-                    <option value="Pending">Pending</option>
-                    <option value="In Progress">In Progress</option>
-                    <option value="Done">Completed</option>
+                    <option value="Pending">PENDING</option>
+                    <option value="In Progress">IN PROGRESS</option>
+                    <option value="Done">COMPLETED</option>
                   </select>
                 </div>
               )}
               <div className="sm:col-span-2">
                 <label className="text-xs font-black text-slate-500 uppercase tracking-widest pl-1">Estimated Duration (Hours)</label>
-                <input type="number" min="0.5" max="8" step="0.5" value={formData.estimatedHours} onChange={(e) => onFormChange("estimatedHours", e.target.value)} className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white/50 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all font-mono" />
+                <input type="number" min="0" max="8" step="0.5" value={formData.estimatedHours} onChange={(e) => onFormChange("estimatedHours", e.target.value)} className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-white/50 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all font-mono" />
                 <div className="flex justify-between mt-1.5 px-1">
                   <p className="text-[10px] text-slate-400 font-bold tracking-tight">Max 8 hours/day.</p>
                   {errors.estimatedHours && <p className="text-[10px] text-red-500 font-black uppercase">{errors.estimatedHours}</p>}
@@ -536,12 +590,12 @@ const Calendar = () => {
           </div>
           <div className="p-7 bg-slate-50/80 border-t border-slate-100 flex justify-between gap-3">
             {isEditMode ? (
-              <button onClick={() => handleDeleteTask(editingTaskId)} className="px-6 py-3 rounded-2xl border-2 border-red-100 text-red-600 font-black text-xs uppercase tracking-widest hover:bg-red-50 hover:border-red-200 transition-all active:scale-95">Delete</button>
+              <button onClick={() => handleDeleteTask(editingTaskId)} className="px-6 py-3 rounded-2xl border-2 border-red-100 text-red-600 font-black text-xs uppercase tracking-widest hover:bg-red-50 hover:border-red-200 transition-all active:scale-95">DELETE</button>
             ) : <div />}
             <div className="flex gap-3">
-              <button onClick={isEditMode ? closeEditModal : closeAddModal} className="px-6 py-3 rounded-2xl border-2 border-slate-200 text-slate-600 font-black text-xs uppercase tracking-widest hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-95">Cancel</button>
+              <button onClick={isEditMode ? closeEditModal : closeAddModal} className="px-6 py-3 rounded-2xl border-2 border-slate-200 text-slate-600 font-black text-xs uppercase tracking-widest hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-95">CANCEL</button>
               <button onClick={isEditMode ? handleUpdateTask : handleCreateTask} className="px-8 py-3 rounded-2xl bg-indigo-600 text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-indigo-100 hover:bg-indigo-700 hover:shadow-indigo-200 transition-all active:scale-95">
-                {isEditMode ? "Save Changes" : "Create Task"}
+                {isEditMode ? "SAVE CHANGES" : "CREATE TASK"}
               </button>
             </div>
           </div>
@@ -566,9 +620,9 @@ const Calendar = () => {
               placeholder="Search assignments..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-100/90 border-2 border-slate-300 rounded-2xl py-2.5 pl-12 pr-10 text-sm font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-indigo-100/50 focus:bg-white focus:border-indigo-500 transition-all shadow-md group-hover:border-slate-400"
+              className="w-full bg-white border-2 border-slate-600 rounded-2xl py-3 pl-14 pr-10 text-base font-black text-black placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-700 transition-all shadow-lg group-hover:border-slate-800"
             />
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-600 transition-colors">
+            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-indigo-600 transition-colors">
               <Search size={20} strokeWidth={3} />
             </div>
             {searchQuery && (
@@ -590,7 +644,7 @@ const Calendar = () => {
               <option value="all">All Types</option>
               {taskTypes.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
-            <div className="flex bg-slate-100/80 backdrop-blur-md p-1.5 rounded-2xl border-2 border-slate-200/60 shadow-inner">
+            <div className="flex bg-slate-100/80 backdrop-blur-md p-1.5 rounded-2xl border-2 border-slate-200/60 shadow-inner min-w-[280px] justify-between">
               {["month", "week", "day"].map((v) => (
                 <button 
                   key={v} 
@@ -607,7 +661,7 @@ const Calendar = () => {
             </div>
             <div className="flex items-center gap-2">
               <button onClick={prevMonth} className="p-2 hover:bg-slate-100 rounded-lg text-slate-600"><ChevronLeft size={20} /></button>
-              <button onClick={() => { const today = new Date(); setCurrentDate(today); setSelectedDate(today); }} className="text-sm font-semibold text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">Today</button>
+              <button onClick={() => { const today = new Date(); setCurrentDate(today); setSelectedDate(today); }} className="text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">TODAY</button>
               <button onClick={nextMonth} className="p-2 hover:bg-slate-100 rounded-lg text-slate-600"><ChevronRight size={20} /></button>
             </div>
           </div>
@@ -653,12 +707,21 @@ const Calendar = () => {
             <div className="text-center py-10 text-slate-400">
               <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3"><CalendarIcon size={20} /></div>
               <p>No events for this day.</p>
-              <button onClick={() => openAddModal(selectedDate)} className="mt-4 text-indigo-600 font-semibold text-sm hover:underline">+ Add Event</button>
+              <button onClick={() => openAddModal(selectedDate)} className="mt-4 text-indigo-600 font-black text-[10px] uppercase tracking-widest hover:underline">+ ADD EVENT</button>
             </div>
           )}
         </div>
-        <div className="p-4 border-t border-slate-100">
-          <button onClick={() => openAddModal(selectedDate)} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-semibold shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition flex items-center justify-center gap-2"><Plus size={20} /> Add New Task</button>
+        <div className="p-4 border-t border-slate-100 space-y-3">
+          <button 
+            onClick={handleSeedDemo} 
+            className="w-full py-3 bg-white border-2 border-indigo-600 text-indigo-600 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-50 hover:bg-indigo-50 transition flex items-center justify-center gap-2 group"
+          >
+            <Target size={18} className="group-hover:rotate-12 transition-transform" /> 
+            AUTO-SEED DEMO DATA
+          </button>
+          <button onClick={() => openAddModal(selectedDate)} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition flex items-center justify-center gap-2">
+            <Plus size={20} /> ADD NEW TASK
+          </button>
         </div>
       </div>
       {isAddOpen && renderTaskModal("create")}
