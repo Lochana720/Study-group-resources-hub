@@ -83,10 +83,16 @@ Remember: Be specific in subtask titles and realistic with time estimates. Retur
 
     return parsed;
   } catch (error) {
-    console.error("❌ Groq Error:", error.response?.data || error.message);
-    throw new Error(
-      error.response?.data?.error?.message || "AI Breakdown Failed",
-    );
+    const errorData = error.response?.data || {};
+    const errorMsg = errorData.error?.message || error.message;
+
+    if (errorMsg.includes("authorization grant") || errorMsg.includes("invalid_grant")) {
+      console.error("❌ Groq Auth Error: The provided API key is invalid or has expired. Please check your .env file.");
+    } else {
+      console.error("❌ Groq Error:", errorData || error.message);
+    }
+
+    throw new Error(errorMsg || "AI Breakdown Failed");
   }
 };
 

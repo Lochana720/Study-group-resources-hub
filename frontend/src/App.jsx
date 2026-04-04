@@ -15,6 +15,8 @@ import ResetPassword from "./pages/ResetPassword";
 import Calendar from "./pages/Calendar";
 import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
+import GroupDetail from "./pages/GroupDetail";
+import JoinGroup from "./pages/JoinGroup";
 import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
 
 import Assignments from "./pages/assignments/Assignments";
@@ -55,6 +57,7 @@ function App() {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/priority" element={<PriorityTracking />} />
           <Route path="/groups" element={<Groups />} />
+          <Route path="/groups/:id" element={<GroupDetail />} />
           <Route
             path="/skills-analysis"
             element={<SkillsAnalysisDashboard />}
@@ -71,6 +74,9 @@ function App() {
           path="/assignments/edit/:id"
           element={user ? <EditAssignment /> : <Navigate to="/login" />}
         />
+
+        {/* Guest Join Flow */}
+        <Route path="/join/:code" element={<JoinGroup />} />
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

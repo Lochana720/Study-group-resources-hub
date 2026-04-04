@@ -10,16 +10,29 @@ import calendarRoutes from "./routes/calendarRoutes.js";
 import priorityRoutes from "./routes/priorityRoutes.js";
 import chatbotRoutes from "./routes/chatbotRoutes.js";
 import skillsAnalysisRoutes from "./skills-analysis/routes/skillsAnalysisRoutes.js";
+import groupRoutes from "./routes/groupRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
+import { initTaskCronJobs } from "./cron/taskCron.js";
 import studyRoutes from "./routes/studyRoutes.js";
 
 // Connect to Database
+// Connect to Database
 connectDB();
+
+// Initialize Task Cron Jobs
+initTaskCronJobs();
 
 const app = express();
 
 // Middleware
 app.use(express.json());
 app.use(cors());
+
+// Serve static files
+app.use("/uploads", express.static("uploads"));
+
+// Health Check
+app.get("/api/health", (req, res) => res.json({ status: "ok", uptime: process.uptime() }));
 
 // Routes
 app.use("/api/auth", authRoutes);
@@ -30,6 +43,8 @@ app.use("/api/priority", priorityRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/skills-analysis", skillsAnalysisRoutes);
 app.use("/api/study", studyRoutes);
+app.use("/api/groups", groupRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 const PORT = process.env.PORT || 5000;
 

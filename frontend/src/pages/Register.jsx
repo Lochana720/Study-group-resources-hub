@@ -135,10 +135,13 @@ export default function RegisterPage() {
       login({
         user: res.data.user,
         token: res.data.token,
-        expiresAt: Date.now() + res.data.expiresIn * 1000,
+        expiresAt: Date.now() + (res.data.expiresIn ? res.data.expiresIn * 1000 : 86400000),
       });
 
-      navigate("/dashboard");
+      // Handle redirection after signup
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get("redirect") || "/dashboard";
+      window.location.href = redirectTo;
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
     } finally {
