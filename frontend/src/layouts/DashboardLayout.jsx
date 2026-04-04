@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
+import NotificationBell from "../components/NotificationBell";
 import { AIAssignmentChatbot } from "@/components/AIAssignmentChatbot";
 
 const DashboardLayout = () => {

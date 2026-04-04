@@ -189,3 +189,72 @@ export const deleteTask = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Seed Demo Data for Calendar
+// @route   POST /api/calendar/seed
+// @access  Private
+export const seedDemoTasks = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // Optional: Clear existing tasks for this user to have a clean demo
+    await CalendarTask.deleteMany({ userId });
+
+    const today = new Date();
+    const demoTasks = [
+      {
+        userId,
+        title: "ITPM Project Proposal",
+        description: "Submit the final proposal and group details.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+        startTime: "10:00",
+        endTime: "11:00",
+        subjectModule: "ITPM",
+        priority: "High",
+        status: "Pending",
+        estimatedHours: 2,
+      },
+      {
+        userId,
+        title: "Database System Lab",
+        description: "Focus on SQL optimization techniques.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
+        startTime: "14:00",
+        endTime: "16:00",
+        subjectModule: "DBMS",
+        priority: "Medium",
+        status: "In Progress",
+        estimatedHours: 2,
+      },
+      {
+        userId,
+        title: "Study Group: System Arch",
+        description: "Discuss design patterns and microservices.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
+        startTime: "18:00",
+        endTime: "20:00",
+        subjectModule: "Architecture",
+        priority: "Medium",
+        status: "Pending",
+        estimatedHours: 2,
+      },
+      {
+        userId,
+        title: "Web Dev Final Exam",
+        description: "Covers React, Node, and MongoDB.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5),
+        startTime: "09:00",
+        endTime: "12:00",
+        subjectModule: "Web Development",
+        priority: "High",
+        status: "Pending",
+        estimatedHours: 4,
+      }
+    ];
+
+    const createdTasks = await CalendarTask.insertMany(demoTasks);
+    res.status(201).json({ message: "Demo data seeded successfully!", count: createdTasks.length });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

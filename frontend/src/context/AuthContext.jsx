@@ -10,11 +10,17 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const stored = localStorage.getItem("auth");
     if (stored) {
-      const data = JSON.parse(stored);
-      if (data.expiresAt > Date.now()) {
-        setAuth(data);
-        startLogoutTimer(data.expiresAt);
-      } else {
+      try {
+        const data = JSON.parse(stored);
+        const expiresAt = Number(data.expiresAt);
+        // If expiresAt is valid and not expired, restore session
+        if (data.token && (!expiresAt || isNaN(expiresAt) || expiresAt > Date.now())) {
+          setAuth(data);
+          if (expiresAt && !isNaN(expiresAt)) startLogoutTimer(expiresAt);
+        } else if (expiresAt && !isNaN(expiresAt) && expiresAt <= Date.now()) {
+          localStorage.removeItem("auth");
+        }
+      } catch {
         localStorage.removeItem("auth");
       }
     }
