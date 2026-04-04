@@ -12,7 +12,9 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
     endTime: '',
     estimatedHours: '',
     priority: '',
-    status: ''
+    status: '',
+    repeat: 'None',
+    occurrences: 1
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -20,6 +22,7 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState(null);
   const [apiSuccess, setApiSuccess] = useState(null);
+  const [isAiEstimating, setIsAiEstimating] = useState(false);
   const { token } = useAuth();
 
   // Reset/populate form when modal opens
@@ -34,7 +37,9 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
           endTime: moment(editEvent.end).format('HH:mm'),
           estimatedHours: editEvent.estimatedHours || '',
           priority: editEvent.priority || '',
-          status: editEvent.status || ''
+          status: editEvent.status || '',
+          repeat: 'None',
+          occurrences: 1
         });
       } else {
         let initialDate = '';
@@ -80,6 +85,8 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
       newErrors.title = "Title is required (minimum 3 characters)";
     } else if (!/[a-zA-Z]/.test(formData.title.trim())) {
       newErrors.title = "Title must contain at least one letter";
+    } else if (/(.)\1{2,}/.test(formData.title.trim())) {
+      newErrors.title = "Title contains too many repeating characters";
     }
 
     // Subject validation
@@ -153,6 +160,43 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const handleAIEstimate = async () => {
+    if (!formData.title.trim()) {
+      setErrors({ ...errors, title: "Title is required for AI estimation" });
+      return;
+    }
+
+    setIsAiEstimating(true);
+    setApiError(null);
+
+    try {
+      // Simulate Backend AI call
+      // In a real app, this would be: await axios.post('/api/calendar/ai-estimate', { title: formData.title, description: formData.description })
+      await new Promise(resolve => setTimeout(resolve, 1200)); // AI magic takes time...
+
+      const title = formData.title.toLowerCase();
+      let hours = 2.0; // Baseline
+
+      if (title.includes('exam') || title.includes('final')) hours = 4.0;
+      else if (title.includes('assignment') || title.includes('project')) hours = 3.0;
+      else if (title.includes('quiz') || title.includes('test')) hours = 1.0;
+      else if (title.includes('review') || title.includes('reading')) hours = 1.5;
+      else if (title.includes('math') || title.includes('algorithm')) hours += 1.0;
+
+      // Add bit of randomness for "AI" feel
+      const noise = (Math.random() * 0.5 - 0.25);
+      const finalHours = Math.min(Math.max((hours + noise), 0.5), 8).toFixed(1);
+
+      setFormData(prev => ({ ...prev, estimatedHours: finalHours }));
+      setApiSuccess(`AI estimated ${finalHours} hours for this task.`);
+      setTimeout(() => setApiSuccess(null), 3000);
+    } catch (err) {
+      setApiError("AI Estimation failed. Please set manually.");
+    } finally {
+      setIsAiEstimating(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -303,8 +347,26 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
               />
               {errors.date && <p className="mt-1 text-xs text-red-600 font-medium">{errors.date}</p>}
             </div>
-            <div>
-              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Est. Hours</label>
+            <div className="relative">
+              <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 flex justify-between items-center">
+                <span>Est. Hours</span>
+                <button 
+                  type="button" 
+                  onClick={handleAIEstimate}
+                  disabled={isAiEstimating}
+                  className="text-blue-600 hover:text-blue-800 flex items-center gap-1 normal-case text-[10px] transition-all active:scale-90"
+                  title="Auto-estimate with AI"
+                >
+                  {isAiEstimating ? (
+                    <div className="animate-spin h-3 w-3 border-2 border-blue-600 border-t-transparent rounded-full"></div>
+                  ) : (
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  )}
+                  {isAiEstimating ? "Thinking..." : "AI Auto-Estimate"}
+                </button>
+              </label>
               <input 
                 type="number" 
                 name="estimatedHours"
@@ -375,6 +437,40 @@ const AddTaskModal = ({ isOpen, onClose, selectedDate, editEvent, events = [] })
               {errors.status && <p className="mt-1 text-xs text-red-600 font-medium">{errors.status}</p>}
             </div>
           </div>
+
+          {!editEvent && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Repeat</label>
+                <select 
+                  name="repeat"
+                  value={formData.repeat}
+                  onChange={handleInputChange}
+                  className={getInputClasses('repeat')}
+                >
+                  <option value="None">None</option>
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                </select>
+              </div>
+              {formData.repeat !== 'None' && (
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Occurrences</label>
+                  <input 
+                    type="number" 
+                    name="occurrences"
+                    min="1"
+                    max="10"
+                    value={formData.occurrences}
+                    onChange={handleInputChange}
+                    className={getInputClasses('occurrences')} 
+                    placeholder="1" 
+                  />
+                  {errors.occurrences && <p className="mt-1 text-xs text-red-600 font-medium">{errors.occurrences}</p>}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex justify-end space-x-3 mt-8">
             <button

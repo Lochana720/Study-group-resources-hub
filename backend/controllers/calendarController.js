@@ -12,7 +12,7 @@ export const getTasks = async (req, res) => {
   }
 };
 
-// @desc    Create a new task
+// @desc    Create a new task (supports recurrence)
 // @route   POST /api/calendar
 // @access  Private
 export const createTask = async (req, res) => {
@@ -27,47 +27,65 @@ export const createTask = async (req, res) => {
       priority,
       status,
       estimatedHours,
+      repeat = 'None',
+      occurrences = 1
     } = req.body;
 
-    const taskDate = new Date(date);
-    const startOfDay = new Date(taskDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(taskDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const numOccurrences = Math.min(Math.max(parseInt(occurrences) || 1, 1), 10);
+    const tasksToCreate = [];
+    const baseDate = new Date(date);
 
-    const existingTasks = await CalendarTask.find({
-      userId: req.user._id,
-      date: { $gte: startOfDay, $lte: endOfDay }
-    });
+    for (let i = 0; i < numOccurrences; i++) {
+      const currentDate = new Date(baseDate);
+      if (repeat === 'Daily') {
+        currentDate.setDate(baseDate.getDate() + i);
+      } else if (repeat === 'Weekly') {
+        currentDate.setDate(baseDate.getDate() + (i * 7));
+      } else if (i > 0) {
+        break; // No repeat, only one occurrence
+      }
 
-    const totalHours = existingTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0);
-    const newHours = parseFloat(estimatedHours) || 0;
+      const startOfDay = new Date(currentDate);
+      startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay = new Date(currentDate);
+      endOfDay.setHours(23, 59, 59, 999);
 
-    if (existingTasks.length >= 3) {
-      return res.status(400).json({ message: "You cannot add more than 3 assignments to one day" });
-    }
+      const existingTasks = await CalendarTask.find({
+        userId: req.user._id,
+        date: { $gte: startOfDay, $lte: endOfDay }
+      });
 
-    if (totalHours + newHours > 8) {
-      return res.status(400).json({ 
-        message: `This task will exceed the 8h daily limit (Current: ${totalHours}h). Total would be ${totalHours + newHours}h.` 
+      const totalHours = existingTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0);
+      const newHours = parseFloat(estimatedHours) || 0;
+
+      if (existingTasks.length >= 3) {
+        return res.status(400).json({ 
+          message: `Limit exceeded for ${currentDate.toLocaleDateString()}: Max 3 assignments allowed per day.` 
+        });
+      }
+
+      if (totalHours + newHours > 8) {
+        return res.status(400).json({ 
+          message: `Limit exceeded for ${currentDate.toLocaleDateString()}: Exceeds 8h daily limit (Total would be ${totalHours + newHours}h).` 
+        });
+      }
+
+      tasksToCreate.push({
+        userId: req.user._id,
+        title,
+        description,
+        date: currentDate,
+        startTime,
+        endTime,
+        subjectModule,
+        priority,
+        status,
+        estimatedHours,
       });
     }
 
-    const task = new CalendarTask({
-      userId: req.user._id,
-      title,
-      description,
-      date,
-      startTime,
-      endTime,
-      subjectModule,
-      priority,
-      status,
-      estimatedHours,
-    });
-
-    const createdTask = await task.save();
-    res.status(201).json(createdTask);
+    const createdTasks = await CalendarTask.insertMany(tasksToCreate);
+    res.status(201).json(createdTasks);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
@@ -167,6 +185,75 @@ export const deleteTask = async (req, res) => {
     } else {
       res.status(404).json({ message: "Task not found" });
     }
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Seed Demo Data for Calendar
+// @route   POST /api/calendar/seed
+// @access  Private
+export const seedDemoTasks = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // Optional: Clear existing tasks for this user to have a clean demo
+    await CalendarTask.deleteMany({ userId });
+
+    const today = new Date();
+    const demoTasks = [
+      {
+        userId,
+        title: "ITPM Project Proposal",
+        description: "Submit the final proposal and group details.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+        startTime: "10:00",
+        endTime: "11:00",
+        subjectModule: "ITPM",
+        priority: "High",
+        status: "Pending",
+        estimatedHours: 2,
+      },
+      {
+        userId,
+        title: "Database System Lab",
+        description: "Focus on SQL optimization techniques.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
+        startTime: "14:00",
+        endTime: "16:00",
+        subjectModule: "DBMS",
+        priority: "Medium",
+        status: "In Progress",
+        estimatedHours: 2,
+      },
+      {
+        userId,
+        title: "Study Group: System Arch",
+        description: "Discuss design patterns and microservices.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
+        startTime: "18:00",
+        endTime: "20:00",
+        subjectModule: "Architecture",
+        priority: "Medium",
+        status: "Pending",
+        estimatedHours: 2,
+      },
+      {
+        userId,
+        title: "Web Dev Final Exam",
+        description: "Covers React, Node, and MongoDB.",
+        date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5),
+        startTime: "09:00",
+        endTime: "12:00",
+        subjectModule: "Web Development",
+        priority: "High",
+        status: "Pending",
+        estimatedHours: 4,
+      }
+    ];
+
+    const createdTasks = await CalendarTask.insertMany(demoTasks);
+    res.status(201).json({ message: "Demo data seeded successfully!", count: createdTasks.length });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
