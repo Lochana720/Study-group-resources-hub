@@ -108,7 +108,7 @@ const Calendar = () => {
   const tasksByDate = useMemo(() => {
     return tasks.reduce((accumulator, task) => {
       const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesType = filterType === "all" || task.type === filterType;
+      const matchesType = filterType === "all" || (task.type || "").toLowerCase() === filterType.toLowerCase();
 
       if (!matchesSearch || !matchesType) return accumulator;
 
@@ -176,7 +176,17 @@ const Calendar = () => {
 
   const validateForm = (mode) => {
     const nextErrors = {};
-    if (!formData.title.trim()) nextErrors.title = "Task title is required.";
+    const trimmedTitle = formData.title.trim();
+    if (!trimmedTitle) {
+      nextErrors.title = "Task title is required.";
+    } else if (trimmedTitle.length < 3) {
+      nextErrors.title = "Title must be at least 3 characters.";
+    } else {
+      const uniqueChars = new Set(trimmedTitle.toLowerCase().replace(/\s/g, '')).size;
+      if (uniqueChars < 3) {
+        nextErrors.title = "Title must contain at least 3 unique characters.";
+      }
+    }
     if (!formData.date || Number.isNaN(new Date(formData.date).getTime())) {
       nextErrors.date = "A valid due date is required.";
     }
@@ -431,14 +441,14 @@ const Calendar = () => {
       }),
     }), [dateObj]);
 
-    const visibleTasks = dayTasks.slice(0, 2);
+    const visibleTasks = dayTasks.slice(0, 3);
     const hiddenCount = dayTasks.length - visibleTasks.length;
 
     return (
       <div
         ref={drop}
         onClick={() => handleDateClick(day)}
-        className={`h-32 border border-slate-100 p-2 cursor-pointer transition-all relative group flex flex-col ${
+        className={`h-36 border border-slate-100 p-2 cursor-pointer transition-all relative group flex flex-col ${
           isSelected ? "bg-indigo-50 border-indigo-300 shadow-sm" : "hover:bg-slate-50/80 bg-white"
         } ${isOver ? "bg-indigo-100 ring-2 ring-indigo-400 ring-inset scale-[0.98]" : ""}`}
       >
@@ -684,62 +694,71 @@ const Calendar = () => {
   const selectedTasks = tasksByDate[toDateKey(selectedDate)] || [];
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-100px)] gap-8 p-2">
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-100px)] gap-6 p-4">
       <div className="flex-1 bg-white/70 backdrop-blur-xl rounded-[2rem] shadow-2xl shadow-indigo-100/50 border border-white/20 flex flex-col overflow-hidden transition-all duration-500">
-        <div className="p-6 flex justify-between items-center border-b border-slate-100 bg-white/40">
-          <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tighter">
-            <div className="p-2 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-200"><CalendarIcon className="text-white" size={24} /></div>
-            <span>{currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
-          </h2>
-          <div className="flex-1 max-w-[320px] mx-8 relative group">
-            <input
-              type="text"
-              placeholder="Search assignments..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white border-2 border-slate-600 rounded-2xl py-3 pl-14 pr-10 text-base font-black text-black placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-700 transition-all shadow-lg group-hover:border-slate-800"
-            />
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-indigo-600 transition-colors">
-              <Search size={20} strokeWidth={3} />
-            </div>
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 p-1.5 rounded-full hover:bg-slate-200 transition-all"
-                title="Clear search"
-              >
-                <X size={14} strokeWidth={3} />
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-4">
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="bg-slate-100/80 backdrop-blur-sm border border-slate-200/50 rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-600 focus:outline-none"
-            >
-              <option value="all">All Types</option>
-              {taskTypes.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-            <div className="flex bg-slate-100/80 backdrop-blur-md p-1.5 rounded-2xl border-2 border-slate-200/60 shadow-inner min-w-[280px] justify-between">
-              {["month", "week", "day"].map((v) => (
-                <button 
-                  key={v} 
-                  onClick={() => setView(v)} 
-                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
-                    view === v 
-                    ? "bg-white text-indigo-600 shadow-lg shadow-indigo-100 ring-1 ring-indigo-50" 
-                    : "text-slate-500 hover:text-slate-700 hover:bg-white/40"
-                  }`}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
+        <div className="flex flex-col border-b border-slate-100 bg-white/40">
+          {/* Row 1: Title and Navigation Navigation */}
+          <div className="px-6 py-4 flex justify-between items-center border-b border-slate-100/50">
+            <h2 className="text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tighter">
+              <div className="p-2 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-200"><CalendarIcon className="text-white" size={24} /></div>
+              <span>{currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
+            </h2>
             <div className="flex items-center gap-2">
               <button onClick={prevMonth} className="p-2 hover:bg-slate-100 rounded-lg text-slate-600"><ChevronLeft size={20} /></button>
               <button onClick={() => { const today = new Date(); setCurrentDate(today); setSelectedDate(today); }} className="text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">TODAY</button>
               <button onClick={nextMonth} className="p-2 hover:bg-slate-100 rounded-lg text-slate-600"><ChevronRight size={20} /></button>
+            </div>
+          </div>
+          
+          {/* Row 2: Search, Filter, and Views */}
+          <div className="px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/50">
+            <div className="w-full sm:flex-1 max-w-md relative group">
+              <input
+                type="text"
+                placeholder="Search assignments..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-white border-2 border-slate-300 rounded-2xl py-2 pl-12 pr-10 text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-600 transition-all shadow-sm group-hover:border-slate-400"
+              />
+              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors">
+                <Search size={18} strokeWidth={3} />
+              </div>
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 p-1.5 rounded-full hover:bg-slate-100 transition-all"
+                  title="Clear search"
+                >
+                  <X size={14} strokeWidth={3} />
+                </button>
+              )}
+            </div>
+            
+            <div className="flex items-center gap-4 w-full sm:w-auto pb-1 sm:pb-0">
+              <select
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+                className="bg-white border-2 border-slate-200 rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-wider text-slate-600 focus:outline-none focus:border-indigo-400 shadow-sm"
+              >
+                <option value="all">All Types</option>
+                {taskTypes.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+              
+              <div className="flex bg-slate-200/60 p-1.5 rounded-2xl shadow-inner min-w-[240px] justify-between">
+                {["month", "week", "day"].map((v) => (
+                  <button 
+                    key={v} 
+                    onClick={() => setView(v)} 
+                    className={`flex-1 py-1.5 px-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
+                      view === v 
+                      ? "bg-white text-indigo-700 shadow-sm" 
+                      : "text-slate-500 hover:text-slate-700 hover:bg-white/40"
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -755,51 +774,64 @@ const Calendar = () => {
         </div>
       </div>
       <div className="w-full lg:w-96 bg-white/60 backdrop-blur-2xl rounded-[2rem] shadow-2xl shadow-indigo-100/40 border border-white/20 flex flex-col transition-all duration-500 border-l-0 lg:border-l border-indigo-50/50">
-        <div className="p-8 border-b border-indigo-50/50 bg-gradient-to-br from-indigo-50/50 to-violet-50/50 rounded-t-[2rem]">
+        <div className="p-6 border-b border-indigo-50/50 bg-gradient-to-br from-indigo-50/50 to-violet-50/50 rounded-t-[2rem]">
           <h3 className="text-2xl font-black text-slate-800 tracking-tighter mb-1">{selectedDate.toLocaleDateString("en-US", { weekday: "long" })}</h3>
           <p className="text-slate-400 text-xs font-bold uppercase tracking-[0.2em]">{selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
-          <p className="text-slate-500 text-sm">{selectedTasks.length} events scheduled</p>
-          <div className="mt-8 space-y-5 bg-white/40 backdrop-blur-md p-5 rounded-[1.5rem] border border-white/40 shadow-sm">
-            <div>
-              <div className="flex justify-between text-[9px] font-black tracking-[0.15em] mb-2 uppercase"><span className="text-slate-400 flex items-center gap-1.5"><Clock size={12} className="text-indigo-400"/> WORKLOAD</span><span className={`px-2 py-0.5 rounded-full ${selectedTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0) > 8 ? "bg-red-100 text-red-600" : "bg-indigo-100 text-indigo-600"}`}>{selectedTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0)} / 8 HR</span></div>
-              <Progress value={(selectedTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0) / 8) * 100} className="h-2 bg-slate-100 shadow-inner" />
-            </div>
-            <div>
-              <div className="flex justify-between text-[9px] font-black tracking-[0.15em] mb-2 uppercase"><span className="text-slate-400 flex items-center gap-1.5"><BarChart2 size={12} className="text-violet-400"/> TASK LIMIT</span><span className={`px-2 py-0.5 rounded-full ${selectedTasks.length > 3 ? "bg-red-100 text-red-600" : "bg-violet-100 text-violet-600"}`}>{selectedTasks.length} / 3</span></div>
-              <Progress value={(selectedTasks.length / 3) * 100} className="h-2 bg-slate-100 shadow-inner" />
+          <p className="text-slate-500 text-sm mt-1">{selectedTasks.length} events scheduled</p>
+          
+          <div className="mt-8">
+            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-3 px-1">Daily Overview</h4>
+            <div className="space-y-4 bg-white/80 backdrop-blur-md p-4 rounded-2xl border border-white/60 shadow-sm">
+              <div>
+                <div className="flex justify-between text-[9px] font-black tracking-[0.15em] mb-2 uppercase"><span className="text-slate-500 flex items-center gap-1.5"><Clock size={12} className="text-indigo-400"/> WORKLOAD</span><span className={`px-2 py-0.5 rounded-md ${selectedTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0) > 8 ? "bg-red-100 text-red-600" : "bg-indigo-100 text-indigo-600"}`}>{selectedTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0)} / 8 HR</span></div>
+                <Progress value={(selectedTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0) / 8) * 100} className="h-2 bg-indigo-50/50 border border-indigo-100/30 shadow-inner" />
+              </div>
+              <div className="h-px w-full bg-indigo-100/50"></div>
+              <div>
+                <div className="flex justify-between text-[9px] font-black tracking-[0.15em] mb-2 uppercase"><span className="text-slate-500 flex items-center gap-1.5"><BarChart2 size={12} className="text-violet-400"/> TASK LIMIT</span><span className={`px-2 py-0.5 rounded-md ${selectedTasks.length > 3 ? "bg-red-100 text-red-600" : "bg-violet-100 text-violet-600"}`}>{selectedTasks.length} / 3</span></div>
+                <Progress value={(selectedTasks.length / 3) * 100} className="h-2 bg-violet-50/50 border border-violet-100/30 shadow-inner" />
+              </div>
             </div>
           </div>
         </div>
-        <div className="flex-1 p-4 overflow-y-auto space-y-3">
-          {selectedTasks.length > 0 ? (
-            selectedTasks.map((task) => (
-              <DraggableTask
-                key={task.id}
-                task={task}
-                variant="panel"
-                onClick={() => openEditModal(task)}
-                className="p-4 bg-white/80 backdrop-blur-sm border border-slate-100 rounded-2xl shadow-md shadow-indigo-50/50 hover:shadow-xl hover:shadow-indigo-100/40 hover:-translate-y-0.5 transition-all duration-300"
-              />
-            ))
-          ) : (
-            <div className="text-center py-10 text-slate-400">
-              <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3"><CalendarIcon size={20} /></div>
-              <p>No events for this day.</p>
-              <button onClick={() => openAddModal(selectedDate)} className="mt-4 text-indigo-600 font-black text-[10px] uppercase tracking-widest hover:underline">+ ADD EVENT</button>
-            </div>
-          )}
+        
+        <div className="flex-1 px-6 py-4 overflow-y-auto flex flex-col">
+          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-3 px-1 sticky top-0 py-1 bg-white/70 backdrop-blur-md z-10 rounded">Scheduled Tasks</h4>
+          <div className="space-y-3 pb-2">
+            {selectedTasks.length > 0 ? (
+              selectedTasks.map((task) => (
+                <DraggableTask
+                  key={task.id}
+                  task={task}
+                  variant="panel"
+                  onClick={() => openEditModal(task)}
+                  className="p-4 bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl shadow-md shadow-indigo-50/50 hover:shadow-xl hover:shadow-indigo-100/40 hover:-translate-y-0.5 transition-all duration-300 relative group"
+                />
+              ))
+            ) : (
+              <div className="text-center py-10 text-slate-400 bg-white/40 rounded-2xl border border-dashed border-slate-200">
+                <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3"><CalendarIcon size={20} /></div>
+                <p>No events for this day.</p>
+                <button onClick={() => openAddModal(selectedDate)} className="mt-4 text-indigo-600 font-black text-[10px] uppercase tracking-widest hover:underline">+ ADD EVENT</button>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="p-4 border-t border-slate-100 space-y-3">
-          <button 
-            onClick={handleSeedDemo} 
-            className="w-full py-3 bg-white border-2 border-indigo-600 text-indigo-600 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-50 hover:bg-indigo-50 transition flex items-center justify-center gap-2 group"
-          >
-            <Target size={18} className="group-hover:rotate-12 transition-transform" /> 
-            AUTO-SEED DEMO DATA
-          </button>
-          <button onClick={() => openAddModal(selectedDate)} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition flex items-center justify-center gap-2">
-            <Plus size={20} /> ADD NEW TASK
-          </button>
+        
+        <div className="p-6 border-t border-slate-100 bg-slate-50/50 rounded-b-[2rem]">
+          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-3 px-1">Quick Actions</h4>
+          <div className="space-y-3">
+            <button 
+              onClick={handleSeedDemo} 
+              className="w-full py-3 bg-white border-2 border-indigo-600 text-indigo-600 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-50 hover:bg-indigo-50 transition flex items-center justify-center gap-2 group"
+            >
+              <Target size={18} className="group-hover:rotate-12 transition-transform" /> 
+              AUTO-SEED DEMO DATA
+            </button>
+            <button onClick={() => openAddModal(selectedDate)} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition flex items-center justify-center gap-2">
+              <Plus size={20} /> ADD NEW TASK
+            </button>
+          </div>
         </div>
       </div>
       {isAddOpen && renderTaskModal("create")}
