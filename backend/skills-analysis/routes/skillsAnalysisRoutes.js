@@ -6,6 +6,7 @@ import {
   getProgressChartData,
   getSkillsBreakdown,
   getDemoData,
+  sendSkillsReports,
 } from '../controllers/skillsAnalysisController.js';
 import { protect } from '../../middleware/authMiddleware.js';
 
@@ -31,5 +32,8 @@ router.get('/skills-breakdown', getSkillsBreakdown);
 
 // Demo endpoint - generates sample data for testing
 router.post('/demo', getDemoData);
+
+// Manual trigger to send skills analysis reports to all users
+router.post('/send-reports', sendSkillsReports);
 
 export default router;

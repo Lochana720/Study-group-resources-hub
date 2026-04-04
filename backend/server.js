@@ -14,13 +14,19 @@ import groupRoutes from "./routes/groupRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import { initTaskCronJobs } from "./cron/taskCron.js";
 import studyRoutes from "./routes/studyRoutes.js";
+import { initializeSkillsAnalysisReportJob } from "./jobs/skillsAnalysisReportJob.js";
 
 // Connect to Database
 // Connect to Database
 connectDB();
 
+ Notification_stsyem
+// Initialize scheduled jobs
+initializeSkillsAnalysisReportJob();
+
 // Initialize Task Cron Jobs
 initTaskCronJobs();
+ main
 
 const app = express();
 
