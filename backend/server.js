@@ -20,13 +20,13 @@ import { initializeSkillsAnalysisReportJob } from "./jobs/skillsAnalysisReportJo
 // Connect to Database
 connectDB();
 
- Notification_stsyem
+//Notification_stsyem
 // Initialize scheduled jobs
 initializeSkillsAnalysisReportJob();
 
 // Initialize Task Cron Jobs
 initTaskCronJobs();
- main
+//main
 
 const app = express();
 
@@ -38,7 +38,9 @@ app.use(cors());
 app.use("/uploads", express.static("uploads"));
 
 // Health Check
-app.get("/api/health", (req, res) => res.json({ status: "ok", uptime: process.uptime() }));
+app.get("/api/health", (req, res) =>
+  res.json({ status: "ok", uptime: process.uptime() }),
+);
 
 // Routes
 app.use("/api/auth", authRoutes);
