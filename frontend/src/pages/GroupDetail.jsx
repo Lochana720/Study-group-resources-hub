@@ -37,7 +37,10 @@ import {
     Settings,
     Globe,
     RefreshCw,
-    Mail
+    Mail,
+    FileSpreadsheet,
+    FileArchive,
+    File
 } from 'lucide-react';
 import { 
     DndContext, 
@@ -68,18 +71,10 @@ import { Badge } from '../components/ui/badge';
 import { useAuth } from '../context/AuthContext';
 import TaskDetailsModal from '../components/TaskDetailsModal';
 import TaskBurndownChart from '../components/TaskBurndownChart';
+import ResourceHub from '../components/ResourceHub';
+import { validateTaskForm, validateEmail, validateUsageLimit, validateInviteCode, hasErrors } from '../utils/validation';
 
-// Helper for UI icons
-const getPriorityColor = (priority) => {
-    switch (priority) {
-        case 'High': return 'bg-red-100 text-red-700 border-red-200';
-        case 'Medium': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
-        case 'Low': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
-        default: return 'bg-gray-100 text-gray-700 border-gray-200';
-    }
-};
-
-const SortableTaskCard = ({ task, onClick }) => {
+const SortableTaskCard = ({ task, onClick, onDelete, groupId, isAdmin, currentUserId }) => {
     const {
         attributes,
         listeners,
@@ -95,25 +90,61 @@ const SortableTaskCard = ({ task, onClick }) => {
         opacity: isDragging ? 0.5 : 1,
     };
 
+    const handleDeleteClick = (e) => {
+        e.stopPropagation();
+        if (window.confirm('Delete this task?')) {
+            onDelete(task._id);
+        }
+    };
+
+    const handleCardClick = (e) => {
+        e.stopPropagation();
+        onClick();
+    };
+
+    const getPriorityBg = (priority) => {
+        if (priority === 'High') return 'bg-red-100 text-red-700';
+        if (priority === 'Medium') return 'bg-yellow-100 text-yellow-700';
+        return 'bg-blue-100 text-blue-700';
+    };
+
     return (
         <div 
             ref={setNodeRef}
             style={style}
             {...attributes}
             {...listeners}
-            className="bg-white p-4 rounded-xl shadow-sm border border-transparent hover:border-gray-200 cursor-grab active:cursor-grabbing"
-            onClick={(e) => {
-                // Prevent modal from opening when dragging starts, though dnd-kit handle sensors well
-                onClick();
-            }}
+            className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:border-gray-300 hover:shadow-md cursor-pointer transition-all group"
+            onClick={handleCardClick}
         >
-            <h6 className="font-bold text-gray-800 text-sm mb-1">{task.title}</h6>
-            {task.description && <p className="text-xs text-gray-500 line-clamp-2">{task.description}</p>}
-            <div className="flex justify-between items-center mt-3">
-                <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-bold">
+            <div className="flex justify-between items-start mb-2">
+                <h6 className="font-bold text-gray-800 text-sm flex-1 line-clamp-2">{task.title}</h6>
+                {(isAdmin || task.createdBy === currentUserId) && (
+                    <button
+                        onClick={handleDeleteClick}
+                        className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all ml-2 shrink-0"
+                        title="Delete Task"
+                    >
+                        <Trash2 size={14} />
+                    </button>
+                )}
+            </div>
+            {task.description && <p className="text-xs text-gray-500 line-clamp-1 mb-2">{task.description}</p>}
+            <div className="flex gap-2 items-center mb-2 flex-wrap">
+                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${getPriorityBg(task.priority)}`}>
+                    {task.priority}
+                </span>
+                {task.status && (
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                        {task.status}
+                    </span>
+                )}
+            </div>
+            <div className="flex justify-between items-center mt-3 text-xs text-gray-500">
+                <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-bold">
                     {task.assignedTo?.name?.charAt(0) || '?'}
                 </div>
-                {task.dueDate && <span className="text-[10px] text-gray-400">{new Date(task.dueDate).toLocaleDateString()}</span>}
+                {task.dueDate && <span>{new Date(task.dueDate).toLocaleDateString()}</span>}
             </div>
         </div>
     );
@@ -260,7 +291,17 @@ const GroupDetail = () => {
     const handleInvite = async (e) => {
         e.preventDefault();
         const emailToInvite = selectedUser ? selectedUser.email : searchQueryUser.trim();
+        
+        // Validation
         if (!emailToInvite) return toast.error('Please select a user to invite');
+        if (!validateEmail(emailToInvite)) return toast.error('Please enter a valid email address');
+        
+        // Check if already a member
+        const isMember = group.members.some(m => 
+          (m.user?.email || m.user) === emailToInvite || 
+          m.user?._id === selectedUser?._id
+        );
+        if (isMember) return toast.error('This user is already a member of the group');
         
         try {
             const { data } = await api.post(`/groups/${id}/invite`, { email: emailToInvite });
@@ -288,6 +329,17 @@ const GroupDetail = () => {
     const handleGenerateInviteCode = async () => {
         try {
             setIsGeneratingCode(true);
+            
+            // Validate usage limit
+            if (usageLimit) {
+              const limitValidation = validateUsageLimit(usageLimit);
+              if (!limitValidation.valid) {
+                toast.error(limitValidation.error);
+                setIsGeneratingCode(false);
+                return;
+              }
+            }
+            
             const { data } = await api.post(`/groups/${id}/invite-code`, {
                 expiresIn,
                 limit: usageLimit ? parseInt(usageLimit) : null
@@ -328,6 +380,12 @@ const GroupDetail = () => {
     };
 
     const handleShare = (platform) => {
+        // Validation
+        if (!group.inviteCode) {
+          toast.error('Please generate an invite code first');
+          return;
+        }
+        
         const joinLink = `${window.location.origin}/join/${group.inviteCode}`;
         const message = `Join my study group "${group.name}" on UniTask! Shared workspace for tasks and resources.\n\nJoin here: ${joinLink}\nCode: ${group.inviteCode}`;
         
@@ -349,10 +407,30 @@ const GroupDetail = () => {
         }
     };
 
+    const handleDeleteGroup = async () => {
+        if (!window.confirm('Are you absolutely sure you want to DELETE this group? This action cannot be undone. All tasks, resources, and member data will be permanently deleted.')) return;
+        try {
+            await api.delete(`/groups/${id}`);
+            toast.success('Group deleted successfully');
+            navigate('/groups');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to delete group');
+        }
+    };
+
     // Task Management
     // Task Management
     const handleAddTask = async (e) => {
         e.preventDefault();
+        
+        // Validation
+        const errors = validateTaskForm(taskForm);
+        if (hasErrors(errors)) {
+          const firstError = Object.values(errors)[0];
+          toast.error(firstError);
+          return;
+        }
+        
         try {
             await api.post(`/groups/${id}/tasks`, taskForm);
             toast.success('Task created!');
@@ -708,6 +786,18 @@ const GroupDetail = () => {
                                                             key={task._id} 
                                                             task={task} 
                                                             onClick={() => setSelectedTask(task)}
+                                                            onDelete={async (taskId) => {
+                                                                try {
+                                                                    await api.delete(`/groups/${id}/tasks/${taskId}`);
+                                                                    toast.success('Task deleted');
+                                                                    fetchData();
+                                                                } catch (error) {
+                                                                    toast.error('Failed to delete task');
+                                                                }
+                                                            }}
+                                                            groupId={id}
+                                                            isAdmin={isAdmin}
+                                                            currentUserId={user?.id}
                                                         />
                                                     ))
                                                 )}
@@ -721,78 +811,14 @@ const GroupDetail = () => {
                 )}
 
                 {activeTab === 'resources' && (
-                    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-                        <div className="flex flex-col md:flex-row gap-4 items-center mb-6">
-                            <div className="relative flex-1 w-full">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                                <Input 
-                                    className="pl-9 py-2 h-10 w-full rounded-[10px] border-slate-200 shadow-sm text-sm"
-                                    placeholder="Search resources by title or tag..." 
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                />
-                            </div>
-                            <div className="flex gap-2 shrink-0 w-full md:w-auto">
-                                <Button 
-                                    onClick={() => { setResourceType('file'); setShowResourceModal(true); }} 
-                                    className="flex-1 md:flex-none h-10 px-5 rounded-[10px] bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white shadow-sm flex gap-2 font-medium"
-                                >
-                                    <FileText size={16} /> Upload File
-                                </Button>
-                                <Button 
-                                    onClick={() => { setResourceType('link'); setShowResourceModal(true); }} 
-                                    variant="outline" 
-                                    className="flex-1 md:flex-none h-10 px-5 rounded-[10px] border-slate-200 text-[rgb(85,74,228)] hover:bg-slate-50 flex gap-2 font-medium"
-                                >
-                                    <LinkIcon size={16} /> Add Link
-                                </Button>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {resources.filter(r => 
-                                r.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                                r.tags.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()))
-                            ).map((res) => (
-                                <div key={res._id} className="bg-white rounded-[14px] border border-gray-200 p-4 shadow-sm flex flex-col justify-between">
-                                    <div className="flex justify-between items-start mb-2">
-                                        <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[rgb(85,74,228)] flex items-center justify-center shrink-0">
-                                            {res.type === 'file' ? <FileText size={16} /> : <LinkIcon size={16} />}
-                                        </div>
-                                        <h6 className="font-bold text-slate-800 text-sm ml-3 flex-1 line-clamp-1">{res.title}</h6>
-                                    </div>
-                                    <div className="mb-4">
-                                        {res.tags.map((tag, i) => (
-                                            <span key={i} className="bg-slate-100 text-slate-500 rounded-full px-2 py-0.5 text-[10px] mr-1">
-                                                {tag}
-                                            </span>
-                                        ))}
-                                    </div>
-                                    <div className="flex items-center justify-between mt-auto">
-                                        <div className="flex items-center gap-2">
-                                            {res.type === 'file' ? (
-                                                <button 
-                                                    onClick={() => handleDownloadResource(res.url, res.title + '.' + res.url.split('.').pop())} 
-                                                    className="p-2 text-slate-400 hover:text-[rgb(85,74,228)] hover:bg-slate-50 rounded-lg transition-all" 
-                                                    title="Download Resource"
-                                                >
-                                                    <Download size={18}/>
-                                                </button>
-                                            ) : (
-                                                <a href={res.url.startsWith('http') ? res.url : `https://${res.url}`} target="_blank" rel="noreferrer" className="p-2 text-slate-400 hover:text-[rgb(85,74,228)] hover:bg-slate-50 rounded-lg transition-all" title="Visit Link">
-                                                    <ExternalLink size={18}/>
-                                                </a>
-                                            )}
-                                            {(isAdmin || res.uploadedBy?._id === user?._id) && (
-                                                <button onClick={() => handleDeleteResource(res._id)} className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all" title="Delete Resource">
-                                                    <Trash2 size={18}/>
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                    <div className="animate-in slide-in-from-bottom-4 duration-500">
+                        <ResourceHub 
+                            groupId={id}
+                            isAdmin={isAdmin}
+                            currentUserId={user?.id}
+                            resources={resources}
+                            onUpdate={fetchData}
+                        />
                     </div>
                 )}
 
@@ -1025,6 +1051,20 @@ const GroupDetail = () => {
                                     className="bg-red-500 hover:bg-red-600 text-white rounded-[10px] h-10 text-xs px-6 font-medium shadow-sm flex items-center gap-2 w-fit mt-2"
                                 >
                                     <LogOut size={16} /> Leave Group
+                                </Button>
+                            </div>
+                        )}
+
+                        {/* Only show Delete Group if admin/creator */}
+                        {isAdmin && (
+                            <div className="bg-red-50 p-6 rounded-[14px] border border-red-100 flex flex-col gap-2">
+                                <h5 className="font-bold text-red-800 text-sm">Delete Group</h5>
+                                <p className="text-xs text-red-600/80">Permanently delete this group and all associated tasks, resources, and member data. This action cannot be undone.</p>
+                                <Button 
+                                    onClick={handleDeleteGroup}
+                                    className="bg-red-600 hover:bg-red-700 text-white rounded-[10px] h-10 text-xs px-6 font-medium shadow-sm flex items-center gap-2 w-fit mt-2"
+                                >
+                                    <Trash2 size={16} /> Delete Group
                                 </Button>
                             </div>
                         )}
