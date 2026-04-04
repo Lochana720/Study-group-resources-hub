@@ -1,23 +1,74 @@
 import mongoose from "mongoose";
+import fs from "fs";
 import Assignment from "../models/Assignment.js";
 import Subtask from "../models/Subtask.js";
 import { generateBreakdown } from "../services/groqService.js";
+import { extractTextHybrid } from "../utils/extractTextHybrid.js";
 
 export const aiBreakdown = async (req, res) => {
   try {
-    const { description } = req.body;
+    const { description, workHoursPerDay } = req.body;
 
     if (!description) {
       return res.status(400).json({ message: "Description is required" });
     }
 
-    const aiData = await generateBreakdown(description);
+    const aiData = await generateBreakdown(description, workHoursPerDay);
 
     res.json(aiData);
   } catch (error) {
     console.error("AI Breakdown Error:", error.message);
     res.status(500).json({
       message: "AI Breakdown Failed",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * POST /api/assignments/upload-pdf
+ * Extract text from uploaded PDF and generate AI breakdown
+ */
+export const uploadAndAnalyzePdf = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No PDF file uploaded" });
+    }
+
+    const { path: filePath, mimetype } = req.file;
+
+    // 1. Extract Text
+    let extractedText = await extractTextHybrid(filePath, mimetype);
+
+    // Provide generic fallback text if no text is found, but we should probably error out
+    if (!extractedText || extractedText.trim().length === 0) {
+      // Clean up the file
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+      return res
+        .status(400)
+        .json({ message: "Could not extract text from the provided file." });
+    }
+
+    // Pass max 15000 characters to AI to avoid overflow limits
+    const safeText = extractedText.substring(0, 15000);
+
+    // 2. Generate Breakdown
+    const aiData = await generateBreakdown(safeText);
+
+    // Clean up local temp file as it's no longer needed
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+
+    res.json(aiData);
+  } catch (error) {
+    console.error("Upload and Analyze PDF Error:", error.message);
+
+    // Attempt clean up on error
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+
+    res.status(500).json({
+      message: "PDF Analysis Failed",
       error: error.message,
     });
   }
