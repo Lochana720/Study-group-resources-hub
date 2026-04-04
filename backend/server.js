@@ -43,6 +43,8 @@ app.use("/api/priority", priorityRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/skills-analysis", skillsAnalysisRoutes);
 app.use("/api/study", studyRoutes);
+app.use("/api/groups", groupRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -19,6 +19,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Badge } from '../components/ui/badge';
+import { validateGroupForm, validateInviteCode, hasErrors } from '../utils/validation';
 
 const Groups = () => {
     const [groups, setGroups] = useState([]);
@@ -50,7 +51,17 @@ const Groups = () => {
 
     const handleCreateGroup = async (e) => {
         e.preventDefault();
-        if (!newGroup.name.trim()) return toast.error('Group name is required');
+        
+        // Validation
+        const errors = validateGroupForm({
+          name: newGroup.name,
+          description: newGroup.description
+        });
+        if (hasErrors(errors)) {
+          const firstError = Object.values(errors)[0];
+          toast.error(firstError);
+          return;
+        }
         
         try {
             setSubmitting(true);
@@ -69,7 +80,13 @@ const Groups = () => {
 
     const handleJoinByCode = async (e) => {
         e.preventDefault();
-        if (!joinCode.trim()) return toast.error('Invite code is required');
+        
+        // Validation
+        const codeValidation = validateInviteCode(joinCode);
+        if (!codeValidation.valid) {
+          toast.error(codeValidation.error);
+          return;
+        }
         
         try {
             setJoining(true);
