@@ -108,7 +108,7 @@ const Calendar = () => {
   const tasksByDate = useMemo(() => {
     return tasks.reduce((accumulator, task) => {
       const matchesSearch = task.title.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesType = filterType === "all" || task.type === filterType;
+      const matchesType = filterType === "all" || (task.type || "").toLowerCase() === filterType.toLowerCase();
 
       if (!matchesSearch || !matchesType) return accumulator;
 
@@ -176,7 +176,17 @@ const Calendar = () => {
 
   const validateForm = (mode) => {
     const nextErrors = {};
-    if (!formData.title.trim()) nextErrors.title = "Task title is required.";
+    const trimmedTitle = formData.title.trim();
+    if (!trimmedTitle) {
+      nextErrors.title = "Task title is required.";
+    } else if (trimmedTitle.length < 3) {
+      nextErrors.title = "Title must be at least 3 characters.";
+    } else {
+      const uniqueChars = new Set(trimmedTitle.toLowerCase().replace(/\s/g, '')).size;
+      if (uniqueChars < 3) {
+        nextErrors.title = "Title must contain at least 3 unique characters.";
+      }
+    }
     if (!formData.date || Number.isNaN(new Date(formData.date).getTime())) {
       nextErrors.date = "A valid due date is required.";
     }
