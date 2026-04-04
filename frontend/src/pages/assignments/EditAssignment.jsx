@@ -4,6 +4,30 @@ import api from "../../utils/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Plus, Trash2, Save, Loader2 } from "lucide-react";
 
+// Reusable Insertion Zone Component
+const InsertionZone = ({ onInsert, label }) => {
+  return (
+    <div className="group relative flex items-center justify-center h-4 my-1 transition-all duration-300">
+      {/* Invisible hover trigger area */}
+      <div className="absolute inset-0 cursor-pointer" onClick={onInsert} />
+
+      {/* The visible line and button that appears on hover */}
+      <div className="w-full h-[3px] bg-transparent group-hover:bg-blue-100 transition-colors duration-300 flex items-center justify-center">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onInsert();
+          }}
+          className="opacity-0 group-hover:opacity-100 flex items-center gap-1.5 bg-blue-600 text-white px-3 py-1 rounded-full text-[10px] font-bold shadow-lg shadow-blue-200 -translate-y-0 transition-all duration-300 hover:scale-110 active:scale-95 z-10"
+        >
+          <Plus className="w-3 h-3" strokeWidth={3} />
+          {label || "Add Subtask"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export default function EditAssignment() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -59,17 +83,16 @@ export default function EditAssignment() {
     setSubtasks(updated);
   };
 
-  const handleAddSubtask = () => {
-    setSubtasks([
-      ...subtasks,
-      {
-        title: "",
-        subDescription: "",
-        estimatedHours: 1,
-        difficultyLevel: "Medium",
-        completed: false,
-      },
-    ]);
+  const handleInsertSubtask = (index) => {
+    const updated = [...subtasks];
+    updated.splice(index, 0, {
+      title: "",
+      subDescription: "",
+      estimatedHours: 1,
+      difficultyLevel: "Medium",
+      completed: false,
+    });
+    setSubtasks(updated);
   };
 
   const handleRemoveSubtask = (index) => {
@@ -109,7 +132,7 @@ export default function EditAssignment() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-10 h-10 text-purple-600 animate-spin mb-4" />
+        <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
         <p className="text-slate-500 font-medium animate-pulse">
           Loading assignment data...
         </p>
@@ -122,9 +145,9 @@ export default function EditAssignment() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <button
           onClick={() => navigate(`/assignments/${id}`)}
-          className="group flex items-center gap-2 text-slate-500 hover:text-purple-600 font-medium transition-colors w-fit"
+          className="group flex items-center gap-2 text-slate-500 hover:text-blue-600 font-medium transition-colors w-fit"
         >
-          <div className="p-2 bg-slate-100 rounded-full group-hover:bg-purple-100 transition-colors">
+          <div className="p-2 bg-slate-100 rounded-full group-hover:bg-blue-100 transition-colors">
             <ArrowLeft className="w-4 h-4" />
           </div>
           Cancel and Return
@@ -133,7 +156,7 @@ export default function EditAssignment() {
         <button
           onClick={handleSave}
           disabled={saving || !title.trim()}
-          className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -168,7 +191,7 @@ export default function EditAssignment() {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none transition-all"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
                   placeholder="e.g., Final Physics Report"
                   required
                 />
@@ -182,7 +205,7 @@ export default function EditAssignment() {
                   type="text"
                   value={course}
                   onChange={(e) => setCourse(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none transition-all"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
                   placeholder="e.g., PHY101"
                 />
               </div>
@@ -195,7 +218,7 @@ export default function EditAssignment() {
                   type="date"
                   value={deadline}
                   onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none transition-all"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
                 />
               </div>
             </div>
@@ -208,7 +231,7 @@ export default function EditAssignment() {
                 rows={3}
                 value={aiDescription}
                 onChange={(e) => setAiDescription(e.target.value)}
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none resize-none transition-all text-sm"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none transition-all text-sm"
                 placeholder="Brief description or AI-generated summary..."
               />
             </div>
@@ -225,7 +248,7 @@ export default function EditAssignment() {
                   onChange={(e) =>
                     setTotalEstimatedHours(parseFloat(e.target.value) || 0)
                   }
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none transition-all"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
                 />
               </div>
 
@@ -240,7 +263,7 @@ export default function EditAssignment() {
                   onChange={(e) =>
                     setRealisticDays(parseFloat(e.target.value) || 0)
                   }
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none transition-all"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
                 />
               </div>
             </div>
@@ -253,122 +276,129 @@ export default function EditAssignment() {
             <CardTitle className="text-xl font-bold text-slate-800">
               Edit Subtasks
             </CardTitle>
-            <button
-              onClick={handleAddSubtask}
-              className="flex items-center gap-1.5 bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-semibold hover:border-purple-300 hover:text-purple-700 shadow-sm transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              Add Subtask
-            </button>
+            {/* Interactive Insertion Zones replace the static button */}
           </CardHeader>
-          <CardContent className="p-6 space-y-4">
-            {subtasks.length === 0 ? (
-              <div className="text-center py-8 text-slate-500 border border-dashed border-slate-300 rounded-xl bg-slate-50">
-                <p>No subtasks found.</p>
-                <p className="text-sm mt-1">
-                  Click "Add Subtask" above to create one.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {subtasks.map((task, index) => (
-                  <div
-                    key={index}
-                    className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm relative group hover:border-purple-200 transition-colors"
-                  >
-                    <button
-                      onClick={() => handleRemoveSubtask(index)}
-                      className="absolute top-4 right-4 text-slate-400 hover:text-red-500 transition-colors p-1"
-                      title="Remove Subtask"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
+          <CardContent className="p-6">
+            <div className="space-y-0">
+              {/* First insertion zone is always present at the top */}
+              <InsertionZone
+                onInsert={() => handleInsertSubtask(0)}
+                label={
+                  subtasks.length === 0
+                    ? "Add your first subtask"
+                    : "Insert at top"
+                }
+              />
 
-                    <div className="pr-10 grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div className="md:col-span-3 space-y-3">
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Task Title *
-                          </label>
-                          <input
-                            type="text"
-                            value={task.title}
-                            onChange={(e) =>
-                              handleSubtaskChange(
-                                index,
-                                "title",
-                                e.target.value,
-                              )
-                            }
-                            placeholder="e.g., Read Chapter 1"
-                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm transition-all"
-                            required
-                          />
-                        </div>
+              {subtasks.length === 0 ? (
+                <div className="text-center py-8 text-slate-500 border border-dashed border-slate-300 rounded-xl bg-slate-50/50 mb-4">
+                  <p>No subtasks found.</p>
+                  <p className="text-sm mt-1">
+                    Hover above to add your first subtask.
+                  </p>
+                </div>
+              ) : (
+                subtasks.map((task, index) => (
+                  <div key={index}>
+                    <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm relative group hover:border-blue-200 transition-colors">
+                      <button
+                        onClick={() => handleRemoveSubtask(index)}
+                        className="absolute top-4 right-4 text-slate-400 hover:text-red-500 transition-colors p-1"
+                        title="Remove Subtask"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
 
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Description
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={task.subDescription}
-                            onChange={(e) =>
-                              handleSubtaskChange(
-                                index,
-                                "subDescription",
-                                e.target.value,
-                              )
-                            }
-                            placeholder="Optional details about this step..."
-                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm resize-none transition-all"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Est. Hours
-                          </label>
-                          <input
-                            type="number"
-                            min="0.5"
-                            step="0.5"
-                            value={task.estimatedHours}
-                            onChange={(e) =>
-                              handleSubtaskChange(
-                                index,
-                                "estimatedHours",
-                                parseFloat(e.target.value) || 0,
-                              )
-                            }
-                            className="w-full p-2 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-purple-500 focus:outline-none text-sm transition-all"
-                          />
-                        </div>
-                        <div className="pt-2 flex items-center gap-2">
-                          <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 cursor-pointer flex items-center gap-2">
+                      <div className="pr-10 grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="md:col-span-3 space-y-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                              Task Title *
+                            </label>
                             <input
-                              type="checkbox"
-                              checked={task.completed}
+                              type="text"
+                              value={task.title}
                               onChange={(e) =>
                                 handleSubtaskChange(
                                   index,
-                                  "completed",
-                                  e.target.checked,
+                                  "title",
+                                  e.target.value,
                                 )
                               }
-                              className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500 border-slate-300"
+                              placeholder="e.g., Read Chapter 1"
+                              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm transition-all"
+                              required
                             />
-                            Mark Completed
-                          </label>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                              Description
+                            </label>
+                            <textarea
+                              rows={2}
+                              value={task.subDescription}
+                              onChange={(e) =>
+                                handleSubtaskChange(
+                                  index,
+                                  "subDescription",
+                                  e.target.value,
+                                )
+                              }
+                              placeholder="Optional details about this step..."
+                              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm resize-none transition-all"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                              Est. Hours
+                            </label>
+                            <input
+                              type="number"
+                              min="0.5"
+                              step="0.5"
+                              value={task.estimatedHours}
+                              onChange={(e) =>
+                                handleSubtaskChange(
+                                  index,
+                                  "estimatedHours",
+                                  parseFloat(e.target.value) || 0,
+                                )
+                              }
+                              className="w-full p-2 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm transition-all"
+                            />
+                          </div>
+                          <div className="pt-2 flex items-center gap-2">
+                            <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 cursor-pointer flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={task.completed}
+                                onChange={(e) =>
+                                  handleSubtaskChange(
+                                    index,
+                                    "completed",
+                                    e.target.checked,
+                                  )
+                                }
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 border-slate-300"
+                              />
+                              Mark Completed
+                            </label>
+                          </div>
                         </div>
                       </div>
                     </div>
+                    {/* Insertion zone after each item */}
+                    <InsertionZone
+                      onInsert={() => handleInsertSubtask(index + 1)}
+                    />
                   </div>
-                ))}
-              </div>
-            )}
+                ))
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>

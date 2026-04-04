@@ -326,7 +326,8 @@ const Calendar = () => {
     }
   };
 
-  const DraggableTask = ({ task, onClick, className }) => {
+  // variant: "month" (compact pill) | "week" (medium card) | "day" (full tile) | "panel" (detail card)
+  const DraggableTask = ({ task, onClick, className, variant = "month" }) => {
     const [{ isDragging }, drag] = useDrag(() => ({
       type: ItemTypes.TASK,
       item: task,
@@ -335,25 +336,88 @@ const Calendar = () => {
       }),
     }), [task]);
 
+    // --- MONTH VIEW: compact coloured pill ---
+    if (variant === "month") {
+      return (
+        <div
+          ref={drag}
+          onClick={(e) => { e.stopPropagation(); onClick && onClick(); }}
+          title={task.title}
+          className={`${task.color} text-white rounded-md px-2 py-0.5 flex items-center gap-1.5 min-w-0 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:brightness-110 transition-all`}
+        >
+          <span className="text-[10px] font-bold truncate leading-tight flex-1">{task.title}</span>
+          {task.isIntegrated && <span className="text-[7px] font-black bg-white/30 px-1 rounded shrink-0">SYNC</span>}
+        </div>
+      );
+    }
+
+    // --- WEEK VIEW: medium card with time ---
+    if (variant === "week") {
+      return (
+        <div
+          ref={drag}
+          onClick={onClick}
+          title={task.title}
+          className={`${task.color} text-white rounded-xl p-2.5 flex flex-col gap-1 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:brightness-110 transition-all shadow-sm`}
+        >
+          {task.time && <p className="text-[9px] font-black opacity-80 uppercase tracking-widest">{task.time}</p>}
+          <p className="text-xs font-bold truncate leading-tight">{task.title}</p>
+          <div className="flex items-center gap-1 flex-wrap">
+            <span className="text-[7px] font-black bg-black/20 px-1.5 py-0.5 rounded uppercase tracking-wide">{task.type}</span>
+            {task.estimatedHours && <span className="text-[7px] font-black bg-black/20 px-1.5 py-0.5 rounded">{task.estimatedHours}h</span>}
+            {task.isIntegrated && <span className="text-[7px] font-black bg-white/30 px-1 rounded">SYNC</span>}
+          </div>
+        </div>
+      );
+    }
+
+    // --- DAY VIEW: full tile with time block ---
+    if (variant === "day") {
+      return (
+        <div
+          ref={drag}
+          onClick={onClick}
+          title={task.title}
+          className={`group/task ${task.color} text-white rounded-2xl p-4 flex items-center gap-4 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 shadow-lg border border-white/10`}
+        >
+          <div className="bg-black/20 rounded-xl p-3 flex flex-col items-center justify-center shrink-0 min-w-[52px]">
+            <span className="text-sm font-black leading-none">{task.time ? task.time.split(":")[0] : "--"}</span>
+            <span className="text-[9px] font-bold opacity-70">{task.time ? `:${task.time.split(":")[1]}` : "--"}</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-black leading-tight truncate">{task.title}</p>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <span className="bg-black/20 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">{task.type}</span>
+              {task.estimatedHours && <span className="bg-black/20 px-2 py-0.5 rounded-md text-[9px] font-black">{task.estimatedHours}h</span>}
+              {task.status === "Done" && <span className="bg-emerald-500/30 border border-emerald-300/30 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">DONE</span>}
+            </div>
+          </div>
+          <div className="bg-white/20 p-2 rounded-xl opacity-0 group-hover/task:opacity-100 transition-opacity shrink-0">
+            <Pencil size={13} />
+          </div>
+        </div>
+      );
+    }
+
+    // --- SIDE PANEL: full detail card ---
     return (
       <div
         ref={drag}
         onClick={onClick}
         title={task.title}
-        className={`${className} ${isDragging ? "opacity-50 grayscale cursor-grabbing" : "cursor-grab"}`}
+        className={`${className} ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"}`}
       >
-        <div className="flex items-center gap-1.5 min-w-0">
-          <div className={`w-2 h-2 rounded-full ring-2 ring-white/30 shrink-0 ${task.color}`}></div>
-          <span className="text-[10px] font-bold truncate hidden sm:block leading-none tracking-tight uppercase">{task.title}</span>
+        <div className="flex justify-between items-start mb-3">
+          <div className={`px-3 py-1 rounded-lg text-[8px] font-black text-white uppercase tracking-widest ${task.color}`}>{task.type}</div>
+          <button className="text-slate-300 hover:text-indigo-600 transition-colors p-1" onClick={(e) => { e.stopPropagation(); onClick && onClick(); }}><Pencil size={13} /></button>
         </div>
-        <div className="flex gap-1 ml-auto shrink-0">
-          {task.type === "meeting" && (
-            <span className="text-[7px] font-black bg-emerald-100 text-emerald-700 px-1 rounded-sm leading-none py-0.5">GROUP</span>
-          )}
-          {task.isIntegrated && (
-            <span className="text-[7px] font-black bg-rose-100 text-rose-700 px-1 rounded-sm leading-none py-0.5">SYNC</span>
-          )}
+        <h4 className="font-black text-slate-800 text-sm leading-snug mb-3">{task.title}</h4>
+        <div className="flex items-center gap-4 text-slate-400 text-[10px] font-bold">
+          {task.time && <div className="flex items-center gap-1.5"><div className="p-1 bg-slate-100 rounded-md"><Clock size={11} /></div>{task.time}</div>}
+          {task.estimatedHours && <div className="flex items-center gap-1.5"><div className="p-1 bg-slate-100 rounded-md"><BarChart2 size={11} /></div>{task.estimatedHours}h</div>}
         </div>
+        {task.status === "Done" && <div className="mt-2.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full font-bold"><Check size={10} /> Completed</div>}
+        {task.isIntegrated && <div className="mt-2 inline-flex items-center gap-1 text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-full font-bold ml-1">SYNCED</div>}
       </div>
     );
   };
@@ -367,32 +431,45 @@ const Calendar = () => {
       }),
     }), [dateObj]);
 
+    const visibleTasks = dayTasks.slice(0, 2);
+    const hiddenCount = dayTasks.length - visibleTasks.length;
+
     return (
       <div
         ref={drop}
         onClick={() => handleDateClick(day)}
-        className={`h-24 border border-slate-100 p-2 cursor-pointer transition relative group ${
-          isSelected ? "bg-indigo-50 border-indigo-200" : "hover:bg-slate-50 bg-white"
-        } ${isOver ? "bg-indigo-100 ring-2 ring-indigo-300 ring-inset" : ""}`}
+        className={`h-32 border border-slate-100 p-2 cursor-pointer transition-all relative group flex flex-col ${
+          isSelected ? "bg-indigo-50 border-indigo-300 shadow-sm" : "hover:bg-slate-50/80 bg-white"
+        } ${isOver ? "bg-indigo-100 ring-2 ring-indigo-400 ring-inset scale-[0.98]" : ""}`}
       >
-        <div className="flex justify-between items-start">
+        <div className="flex justify-between items-start shrink-0">
           <span
-            className={`text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full ${
-              isToday ? "bg-indigo-600 text-white" : "text-slate-700"
+            className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full shrink-0 ${
+              isToday ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-slate-600 hover:bg-slate-100"
             }`}
           >
             {day}
           </span>
           {dayTasks.length > 0 && (
-            <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 rounded-md">
-              {dayTasks.length}
+            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full ${
+              dayTasks.length >= 3 ? "bg-orange-100 text-orange-600" : "bg-slate-100 text-slate-500"
+            }`}>
+              {dayTasks.length}/3
             </span>
           )}
         </div>
-        <div className="mt-2 space-y-1">
-          {dayTasks.slice(0, 2).map((task) => (
-            <DraggableTask key={task.id} task={task} className="flex items-center gap-1" />
+        <div className="mt-1.5 flex-1 space-y-1 min-h-0 overflow-hidden">
+          {visibleTasks.map((task) => (
+            <DraggableTask
+              key={task.id}
+              task={task}
+              variant="month"
+              onClick={() => openEditModal(task)}
+            />
           ))}
+          {hiddenCount > 0 && (
+            <div className="text-[9px] font-black text-slate-400 pl-1 pt-0.5">+{hiddenCount} more...</div>
+          )}
         </div>
       </div>
     );
@@ -459,8 +536,8 @@ const Calendar = () => {
                 <DraggableTask
                   key={task.id}
                   task={task}
+                  variant="week"
                   onClick={() => openEditModal(task)}
-                  className={`p-2 rounded-lg ${task.color} text-white shadow-sm cursor-pointer hover:scale-[1.02] transition-transform`}
                 />
               ))}
               <button onClick={() => openAddModal(dateObj)} className="w-full py-2 border-2 border-dashed border-slate-100 rounded-lg text-slate-300 hover:border-indigo-200 hover:text-indigo-300 transition-all flex justify-center items-center opacity-0 group-hover:opacity-100"><Plus size={14} /></button>
@@ -513,8 +590,8 @@ const Calendar = () => {
                 <DraggableTask
                   key={task.id}
                   task={task}
+                  variant="day"
                   onClick={() => openEditModal(task)}
-                  className={`group/task p-4 rounded-2xl ${task.color} text-white shadow-lg shadow-indigo-200/50 flex justify-between items-center cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 border border-white/10`}
                 />
               ))}
             </DroppableHour>
@@ -699,8 +776,9 @@ const Calendar = () => {
               <DraggableTask
                 key={task.id}
                 task={task}
+                variant="panel"
                 onClick={() => openEditModal(task)}
-                className="p-5 bg-white/60 backdrop-blur-sm border border-white/20 rounded-[1.5rem] shadow-xl shadow-indigo-100/20 hover:shadow-2xl hover:shadow-indigo-200/40 hover:-translate-y-1 transition-all duration-300 group"
+                className="p-4 bg-white/80 backdrop-blur-sm border border-slate-100 rounded-2xl shadow-md shadow-indigo-50/50 hover:shadow-xl hover:shadow-indigo-100/40 hover:-translate-y-0.5 transition-all duration-300"
               />
             ))
           ) : (

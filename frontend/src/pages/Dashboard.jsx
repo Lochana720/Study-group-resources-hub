@@ -118,16 +118,28 @@ const Dashboard = ({ user }) => {
               for today. Let's make it a productive day!
             </p>
           </div>
-          <button
-            onClick={() => navigate("/assignments")}
-            className="group shrink-0 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-6 py-3.5 rounded-2xl font-semibold flex items-center gap-2 transition-all duration-300 shadow-lg"
-          >
-            <Plus
-              size={20}
-              className="group-hover:rotate-90 transition-transform duration-300"
-            />
-            New Assignment
-          </button>
+          <div className="flex flex-col sm:flex-row gap-3 mt-4 md:mt-0">
+            <button
+              onClick={() => navigate("/what-to-do")}
+              className="group shrink-0 bg-orange-500 hover:bg-orange-400 border border-orange-400 text-white px-6 py-3.5 rounded-2xl font-bold flex items-center gap-2 transition-all duration-300 shadow-lg shadow-orange-500/30"
+            >
+              <Flame
+                size={20}
+                className="group-hover:scale-110 transition-transform duration-300"
+              />
+              What should I do now?
+            </button>
+            <button
+              onClick={() => navigate("/assignments")}
+              className="group shrink-0 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-6 py-3.5 rounded-2xl font-semibold flex items-center gap-2 transition-all duration-300 shadow-lg"
+            >
+              <Plus
+                size={20}
+                className="group-hover:rotate-90 transition-transform duration-300"
+              />
+              New Assignment
+            </button>
+          </div>
         </div>
       </div>
 
