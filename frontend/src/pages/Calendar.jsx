@@ -66,10 +66,9 @@ const Calendar = () => {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      const [calendarData, assignmentData] = await Promise.all([
-        calendarApi.getTasks(),
-        assignmentApi.getAssignments().catch(() => []), 
-      ]);
+      
+      // FETCHING ONLY CALENDAR TASKS FOR NOW (SYNC DISABLED)
+      const calendarData = await calendarApi.getTasks();
 
       const mappedCalendarTasks = calendarData.map((t) => ({
         ...t,
@@ -80,6 +79,8 @@ const Calendar = () => {
         weight: getTypeWeight(t.type),
       }));
 
+      /*
+      const assignmentData = await assignmentApi.getAssignments().catch(() => []); 
       const mappedAssignments = assignmentData.map((a) => ({
         id: `a-${a._id}`,
         title: `[ASGN] ${a.title}`,
@@ -91,8 +92,10 @@ const Calendar = () => {
         color: "bg-rose-600",
         isIntegrated: true,
       }));
-
       setTasks([...mappedCalendarTasks, ...mappedAssignments]);
+      */
+
+      setTasks(mappedCalendarTasks);
     } catch (error) {
       console.error("Error fetching tasks:", error);
       setFormBannerError("Failed to load tasks from server.");
