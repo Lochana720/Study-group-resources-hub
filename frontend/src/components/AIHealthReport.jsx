@@ -92,7 +92,7 @@ const AIHealthReport = ({ groupId }) => {
         <Button 
           onClick={generateReport} 
           disabled={loading}
-          className="bg-green-600 hover:bg-green-700 text-white rounded-xl px-6 py-2 transition-all flex items-center gap-2"
+          className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-xl px-6 py-2 transition-all flex items-center gap-2"
         >
           {loading ? <Activity size={18} className="animate-spin" /> : <Sparkles size={18} />}
           {data ? 'Regenerate Report' : 'Generate Report'}

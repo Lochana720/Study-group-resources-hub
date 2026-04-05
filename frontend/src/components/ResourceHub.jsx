@@ -7,6 +7,7 @@ import {
 import toast from 'react-hot-toast';
 import api from '../utils/api';
 import { validateFile, validateURL, validateTitle } from '../utils/validation';
+import ResourceSummaryBadge from './ResourceSummaryBadge';
 
 /**
  * ResourceHub Component
@@ -45,6 +46,12 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
     }),
     [resources, searchQuery, filterTag]
   );
+
+  // Local summary updates (without full re-fetch)
+  const [localSummaries, setLocalSummaries] = useState({});
+  const handleSummaryGenerated = useCallback((resourceId, newSummary) => {
+    setLocalSummaries(prev => ({ ...prev, [resourceId]: newSummary }));
+  }, []);
 
   // Get file icon
   const getFileIcon = useCallback((fileName = '') => {
@@ -232,6 +239,17 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
                   </div>
                 </div>
               </div>
+
+              {/* AI Summary Badge — below title, above tags */}
+              <ResourceSummaryBadge
+                groupId={groupId}
+                resourceId={resource._id}
+                resourceType={resource.type}
+                existingSummary={localSummaries[resource._id] ?? resource.aiSummary}
+                resourceTitle={resource.title}
+                resourceUrl={resource.url}
+                onSummaryGenerated={(newSummary) => handleSummaryGenerated(resource._id, newSummary)}
+              />
 
               {/* Tags */}
               {resource.tags?.length > 0 && (

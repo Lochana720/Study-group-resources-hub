@@ -14,6 +14,7 @@ import groupRoutes from "./routes/groupRoutes.v2.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import aiGroupRoutes from "./routes/aiGroupRoutes.js";
 import resourceRoutes from "./routes/resourceRoutes.js";
+import resourceSummaryRoutes from "./routes/resourceSummaryRoutes.js";
 import { initTaskCronJobs } from "./cron/taskCron.js";
 
 import studyRoutes from "./routes/studyRoutes.js";
@@ -57,7 +58,7 @@ app.use("/api/study", studyRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/resources", resourceRoutes);
 app.use("/api/notifications", notificationRoutes);
-
+app.use("/api/groups", resourceSummaryRoutes);
 
 const PORT = process.env.PORT || 5000;
 
