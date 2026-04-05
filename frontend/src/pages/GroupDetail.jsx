@@ -88,6 +88,8 @@ import { useAuth } from '../context/AuthContext';
 import TaskDetailsModal from '../components/TaskDetailsModal';
 import TaskBurndownChart from '../components/TaskBurndownChart';
 import ResourceHub from '../components/ResourceHub';
+import AIHealthReport from '../components/AIHealthReport'
+import AITaskDistributor from '../components/AITaskDistributor'
 import { validateTaskForm, validateEmail, validateUsageLimit, validateInviteCode, hasErrors } from '../utils/validation';
 
 
@@ -133,7 +135,7 @@ const MiniCalendar = ({ tasks, setActiveTab, currentUserId, setHighlightedTaskId
     };
 
     return (
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm relative">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between bg-white">
                 <div className="flex flex-col">
                     <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -163,7 +165,7 @@ const MiniCalendar = ({ tasks, setActiveTab, currentUserId, setHighlightedTaskId
                     ))}
                 </div>
 
-                <div className="grid grid-cols-7 gap-px bg-gray-100 border border-gray-100 rounded-xl overflow-hidden shadow-inner">
+                <div className="grid grid-cols-7 gap-px bg-gray-100 border border-gray-100 rounded-xl shadow-inner relative">
                     {calendarDays.map((date, i) => {
                         const dateTasks = getTasksForDate(date);
                         const isCurrentMonth = isSameDay(startOfMonth(date), monthStart);
@@ -182,6 +184,7 @@ const MiniCalendar = ({ tasks, setActiveTab, currentUserId, setHighlightedTaskId
                                     ${!isCurrentMonth ? 'bg-gray-50/50 text-gray-300' : 'text-slate-700'}
                                     ${hasMyTasks ? 'bg-green-50/60' : ''}
                                     ${dateTasks.length > 0 ? 'cursor-pointer hover:bg-slate-50' : ''}
+                                    ${selectedDate && isSameDay(date, selectedDate) ? 'z-[110]' : 'z-auto'}
                                 `}
                             >
                                 <div className="flex justify-between items-start">
@@ -214,46 +217,113 @@ const MiniCalendar = ({ tasks, setActiveTab, currentUserId, setHighlightedTaskId
                                 {selectedDate && isSameDay(date, selectedDate) && (
                                     <div 
                                         ref={popupRef}
-                                        className="absolute left-1/2 -translate-x-1/2 top-full mt-1 w-64 bg-white border border-gray-200 shadow-2xl rounded-2xl z-[100] animate-in zoom-in-95 duration-200"
+                                        className="absolute left-1/2 -translate-x-1/2 top-full mt-2 w-72 bg-white border border-slate-200 shadow-[0_20px_50px_rgba(0,0,0,0.15)] rounded-2xl z-[200] animate-in slide-in-from-top-2 fade-in zoom-in-95 duration-200 overflow-hidden"
                                         onClick={(e) => e.stopPropagation()}
                                     >
-                                        <div className="p-3 border-b bg-gray-50/50 flex justify-between items-center">
-                                            <span className="text-[10px] font-black text-slate-500 uppercase">
-                                                Tasks due {format(date, 'MMM d')}
-                                            </span>
-                                            <button onClick={() => setSelectedDate(null)}>
-                                                <X size={12} className="text-slate-400 hover:text-slate-600"/>
-                                            </button>
+                                        {/* Popup Header */}
+                                        <div className="p-4 border-b bg-slate-50/80 backdrop-blur-sm relative">
+                                            <div className="flex justify-between items-start mb-2">
+                                                <div>
+                                                    <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest">
+                                                        {format(date, 'EEEE, MMM d')}
+                                                    </h4>
+                                                    <p className="text-[10px] text-slate-500 font-bold mt-0.5">
+                                                        {dateTasks.length} {dateTasks.length === 1 ? 'Task' : 'Tasks'} Scheduled
+                                                    </p>
+                                                </div>
+                                                <button 
+                                                    onClick={() => setSelectedDate(null)}
+                                                    className="p-1 hover:bg-slate-200 rounded-full transition-colors text-slate-400"
+                                                >
+                                                    <X size={14} strokeWidth={3} />
+                                                </button>
+                                            </div>
+
+                                            {/* Progress Bar for the day */}
+                                            {(() => {
+                                                const completed = dateTasks.filter(t => t.status === 'Done').length;
+                                                const percent = Math.round((completed / dateTasks.length) * 100);
+                                                return (
+                                                    <div className="space-y-1.5 mt-3">
+                                                        <div className="flex justify-between items-center text-[9px] font-black uppercase text-indigo-600">
+                                                            <span>Day Progress</span>
+                                                            <span>{percent}%</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden shadow-inner">
+                                                            <div 
+                                                                className="h-full bg-indigo-600 rounded-full transition-all duration-700 ease-out shadow-[0_0_8px_rgba(79,70,229,0.4)]"
+                                                                style={{ width: `${percent}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })()}
                                         </div>
-                                        <div className="max-h-[200px] overflow-y-auto p-1.5 custom-scrollbar">
+
+                                        {/* Task List */}
+                                        <div className="max-h-[300px] overflow-y-auto p-2 space-y-1.5 custom-scrollbar">
                                             {dateTasks.map(t => (
                                                 <div 
                                                     key={t._id}
                                                     onClick={() => handleTaskClick(t._id)}
-                                                    className="flex items-center gap-3 p-2.5 hover:bg-indigo-50 rounded-xl transition-all cursor-pointer group"
+                                                    className="group flex items-start gap-3 p-3 hover:bg-indigo-50/50 active:bg-indigo-100/50 rounded-xl transition-all cursor-pointer border border-transparent hover:border-indigo-100 relative overflow-hidden"
                                                 >
-                                                    <div className={`w-2 h-2 rounded-full shrink-0 ${
-                                                        t.priority === 'High' ? 'bg-red-500' : 
-                                                        t.priority === 'Medium' ? 'bg-yellow-400' : 'bg-green-400'
+                                                    {/* Status indicator bar */}
+                                                    <div className={`absolute left-0 top-0 bottom-0 w-1 ${
+                                                        t.status === 'Done' ? 'bg-green-500' :
+                                                        t.status === 'In Progress' ? 'bg-blue-500' : 'bg-slate-300'
                                                     }`} />
+
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-xs font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
-                                                            {t.title}
-                                                        </p>
-                                                        <div className="flex items-center gap-2 mt-0.5">
-                                                            <span className="text-[9px] text-slate-400 font-medium">
-                                                                Assigned to: {t.assignedTo?.name || 'Unassigned'}
+                                                        <div className="flex justify-between items-start gap-2 mb-1">
+                                                            <p className="text-xs font-bold text-slate-800 leading-tight group-hover:text-indigo-700 transition-colors line-clamp-2">
+                                                                {t.title}
+                                                            </p>
+                                                            <div className={`shrink-0 w-1.5 h-1.5 rounded-full shadow-sm mt-1 animate-pulse ${
+                                                                t.priority === 'High' ? 'bg-red-500' : 
+                                                                t.priority === 'Medium' ? 'bg-amber-400' : 'bg-green-400'
+                                                            }`} />
+                                                        </div>
+
+                                                        <div className="flex items-center gap-2 mt-2">
+                                                            <div className="h-5 w-5 rounded-full bg-slate-100 flex items-center justify-center border border-slate-200 shrink-0 overflow-hidden">
+                                                                {t.assignedTo?.profileImage ? (
+                                                                    <img src={t.assignedTo.profileImage} alt="" className="w-full h-full object-cover" />
+                                                                ) : (
+                                                                    <span className="text-[8px] font-black text-slate-500">
+                                                                        {t.assignedTo?.name?.charAt(0) || '?'}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <span className="text-[10px] text-slate-500 font-bold truncate">
+                                                                {t.assignedTo?.name || 'Unassigned'}
                                                             </span>
-                                                            <span className={`text-[8px] font-black uppercase px-1 rounded ${
-                                                                t.status === 'Done' ? 'bg-green-100 text-green-700' :
-                                                                t.status === 'In Progress' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'
+                                                            <span className={`ml-auto text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md border ${
+                                                                t.status === 'Done' ? 'bg-green-50 text-green-700 border-green-100' :
+                                                                t.status === 'In Progress' ? 'bg-blue-50 text-blue-700 border-blue-100' : 'bg-slate-50 text-slate-500 border-slate-100'
                                                             }`}>
                                                                 {t.status}
                                                             </span>
                                                         </div>
+
+                                                        {t.description && (
+                                                            <p className="text-[10px] text-slate-400 mt-2 line-clamp-1 italic font-medium">
+                                                                {t.description}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
                                             ))}
+                                        </div>
+                                        
+                                        {/* Footer */}
+                                        <div className="p-3 bg-slate-50 border-t border-slate-100">
+                                            <button 
+                                                onClick={() => setActiveTab('tasks')}
+                                                className="w-full py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-black uppercase tracking-wider hover:bg-slate-100 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                                            >
+                                                Manage All Tasks <ArrowRight size={10} strokeWidth={3} />
+                                            </button>
                                         </div>
                                     </div>
                                 )}
@@ -379,6 +449,7 @@ const GroupDetail = () => {
     const [selectedTask, setSelectedTask] = useState(null);
     const [prioritizing, setPrioritizing] = useState(false);
     const [highlightedTaskId, setHighlightedTaskId] = useState(null);
+    const [showAIDistributor, setShowAIDistributor] = useState(false);
 
     // Clear highlight after 2s
     useEffect(() => {
@@ -438,7 +509,7 @@ const GroupDetail = () => {
             const [groupRes, tasksRes, resourcesRes, contributionsRes, activityRes] = await Promise.all([
                 api.get(`/groups/${id}`),
                 api.get(`/groups/${id}/tasks`),
-                api.get(`/groups/${id}/resources`),
+                api.get(`/resources/group/${id}`),
                 api.get(`/groups/${id}/contributions`),
                 api.get(`/groups/${id}/activity`)
             ]);
@@ -584,7 +655,11 @@ const GroupDetail = () => {
         }
     };
 
-    const handleShare = (platform) => {
+    const handleShare = useCallback((platform, e) => {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
         // Validation
         if (!group.inviteCode) {
           toast.error('Please generate an invite code first');
@@ -597,9 +672,13 @@ const GroupDetail = () => {
         if (platform === 'whatsapp') {
             window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
         } else if (platform === 'email') {
-            window.location.href = `mailto:?subject=${encodeURIComponent(`Study Group Invitation: ${group.name}`)}&body=${encodeURIComponent(message)}`;
+            const mailtoUrl = `mailto:?subject=${encodeURIComponent(`Study Group Invitation: ${group.name}`)}&body=${encodeURIComponent(message)}`;
+            // Use a temporary link to trigger mailto reliably without side effects
+            const tempLink = document.createElement('a');
+            tempLink.href = mailtoUrl;
+            tempLink.click();
         }
-    };
+    }, [group?.inviteCode, group?.name]);
 
     const handleLeaveGroup = async () => {
         if (!window.confirm('Are you sure you want to leave this group?')) return;
@@ -947,10 +1026,26 @@ const GroupDetail = () => {
                 {activeTab === 'tasks' && (
                     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
                         {isAdmin && (
-                            <div className="flex justify-end mb-4">
-                                <Button onClick={() => setShowTaskModal(true)} className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-6 py-2 shadow-sm font-medium">
-                                    + Add Task
+                            <div className="flex justify-end gap-3 mb-4">
+                                <Button 
+                                    onClick={() => setShowAIDistributor(!showAIDistributor)} 
+                                    className={`rounded-[10px] px-6 py-2 shadow-sm font-medium flex items-center gap-2 transition-all ${
+                                        showAIDistributor 
+                                        ? 'bg-indigo-600 text-white hover:bg-indigo-700' 
+                                        : 'bg-white border border-indigo-200 text-indigo-600 hover:bg-indigo-50'
+                                    }`}
+                                >
+                                    <Sparkles size={16} /> 🎯 AI Distributor
                                 </Button>
+                                <Button onClick={() => setShowTaskModal(true)} className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-6 py-2 shadow-sm font-medium flex items-center gap-1">
+                                    <Plus size={18} /> Add Task
+                                </Button>
+                            </div>
+                        )}
+
+                        {showAIDistributor && isAdmin && (
+                            <div className="animate-in slide-in-from-top-4 duration-300">
+                                <AITaskDistributor groupId={id} onTaskCreated={fetchData} />
                             </div>
                         )}
 
@@ -1122,13 +1217,15 @@ const GroupDetail = () => {
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Quick Share:</span>
                                                     <div className="flex gap-2">
                                                         <button 
-                                                            onClick={() => handleShare('whatsapp')}
+                                                            type="button"
+                                                            onClick={(e) => handleShare('whatsapp', e)}
                                                             className="flex items-center gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm"
                                                         >
                                                             <MessageCircle size={14} /> WhatsApp
                                                         </button>
                                                         <button 
-                                                            onClick={() => handleShare('email')}
+                                                            type="button"
+                                                            onClick={(e) => handleShare('email', e)}
                                                             className="flex items-center gap-2 bg-[#EA4335] hover:bg-[#C5221F] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm"
                                                         >
                                                             <Mail size={14} /> Email
@@ -1314,7 +1411,9 @@ const GroupDetail = () => {
                 )}
 
                 {activeTab === 'analytics' && (
-                    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+                    <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+                        <AIHealthReport groupId={id} />
+                        
                         <div className="bg-white p-8 rounded-[14px] border border-gray-200 shadow-sm min-h-[500px] flex flex-col">
                             <div className="flex justify-between items-center mb-8">
                                 <h5 className="font-bold text-slate-800 text-sm flex items-center gap-2">

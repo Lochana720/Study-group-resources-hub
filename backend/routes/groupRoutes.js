@@ -29,7 +29,11 @@ import {
   getBurndownData
 } from '../controllers/groupTaskController.js';
 
-import { prioritizeTasks } from '../controllers/aiGroupController.js';
+import { 
+  prioritizeTasks, 
+  getGroupHealthReport, 
+  distributeTasksWithAI 
+} from '../controllers/aiGroupController.js';
 
 import {
   uploadResource,
@@ -44,7 +48,7 @@ import {
 
 const router = express.Router();
 
-// Multer Configuration (Move to middleware if preferred, kept here for route integration)
+// Multer Configuration
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, 'uploads/');
@@ -56,26 +60,17 @@ const storage = multer.diskStorage({
 
 const fileFilter = (req, file, cb) => {
   const allowedTypes = [
-    'application/pdf',
-    'image/jpeg',
-    'image/png',
-    'image/gif',
+    'application/pdf', 'image/jpeg', 'image/png', 'image/gif',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/msword',
-    'application/vnd.ms-excel',
-    'application/vnd.ms-powerpoint',
-    'text/plain',
-    'text/csv',
-    'application/zip',
-    'application/x-zip-compressed'
+    'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint',
+    'text/plain', 'text/csv', 'application/zip', 'application/x-zip-compressed'
   ];
-  
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Supported: PDF, Images (JPG, PNG, GIF), Office (DOCX, PPTX, XLSX, DOC, PPT, XLS), Text, CSV, and ZIP.'), false);
+    cb(new Error('Invalid file type.'), false);
   }
 };
 
@@ -85,7 +80,9 @@ const upload = multer({
   fileFilter
 });
 
-// Group Routes
+// -- ROUTES --
+
+// Group Base
 router.route('/')
   .post(protect, createGroup)
   .get(protect, getMyGroups);
@@ -93,6 +90,12 @@ router.route('/')
 router.get('/search-users', protect, searchUsers);
 router.post('/join-by-code', protect, joinGroupByCode);
 
+// AI Features (Specific routes first)
+router.post('/ai/health/:id', protect, getGroupHealthReport);
+router.post('/ai/distribute/:id', protect, distributeTasksWithAI);
+router.post('/ai/prioritize/:id', protect, prioritizeTasks);
+
+// Group Management
 router.route('/:id')
   .get(protect, getGroupById)
   .delete(protect, deleteGroup);
@@ -104,7 +107,7 @@ router.route('/:id/invite-code')
 router.delete('/:id/members/:userId', protect, removeMember);
 router.delete('/:id/leave', protect, leaveGroup);
 
-// Task Routes
+// Task Tab Features
 router.route('/:id/tasks')
   .post(protect, createTask)
   .get(protect, getGroupTasks);
@@ -113,23 +116,21 @@ router.route('/:id/tasks/:taskId')
   .put(protect, updateTask)
   .delete(protect, deleteTask);
 
-router.post('/:id/tasks/prioritize', protect, prioritizeTasks);
+router.patch('/:id/tasks/:taskId/status', protect, updateTaskStatus);
 router.post('/:id/tasks/:taskId/comments', protect, addComment);
 router.post('/:id/tasks/:taskId/attachments', protect, upload.single('file'), uploadAttachment);
 
-router.patch('/:id/tasks/:taskId/status', protect, updateTaskStatus);
-
-// Analytics Routes
+// Analytics
 router.get('/:id/analytics/burndown', protect, getBurndownData);
 
-// Resource Routes
+// Resources
 router.route('/:id/resources')
   .post(protect, upload.single('file'), uploadResource)
   .get(protect, getResources);
 
 router.delete('/:id/resources/:resourceId', protect, deleteResource);
 
-// Contribution & Activity Routes
+// Activities
 router.get('/:id/contributions', protect, getGroupContributions);
 router.get('/:id/activity', protect, getGroupActivity);
 

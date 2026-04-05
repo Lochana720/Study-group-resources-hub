@@ -3,54 +3,110 @@ import Group from '../models/Group.js';
 import Contribution from '../models/Contribution.js';
 import fs from 'fs';
 import path from 'path';
+import { supabase } from '../config/supabase.js';
+
 
 // @desc    Upload a file or add a link
-// @route   POST /api/groups/:id/resources
+// @route   POST /api/resources/upload
 // @access  Private
 export const uploadResource = async (req, res) => {
   try {
-    const group = await Group.findById(req.params.id);
+    const { type, title, id, groupId, description, tags, url } = req.body;
+    
+    // Support both 'id' and 'groupId' field names in the request body
+    const finalGroupId = id || groupId || req.params.id;
+    
+    if (!finalGroupId) {
+        console.error('❌ Missing Group ID in request');
+        return res.status(400).json({ success: false, message: 'Group ID is required' });
+    }
+
+    const group = await Group.findById(finalGroupId);
     if (!group) {
+        console.error('❌ Group not found:', finalGroupId);
         return res.status(404).json({ success: false, message: 'Group not found' });
     }
 
-    const { type, title, description, tags, url } = req.body;
-    
     // Check if user is a member of the group
-    const isMember = group.members.some(m => m.user.toString() === req.user._id.toString());
+    const currentUserId = req.user._id.toString();
+    const isMember = group.members.some(m => (m.user?._id || m.user || '').toString() === currentUserId);
+    
     if (!isMember) {
+        console.error(`🚫 User ${currentUserId} not a member of group:`, group.name);
         return res.status(403).json({ success: false, message: 'Only group members can add resources' });
     }
 
     let resourceUrl = url;
-    let fileName = '';
+    let resourceData = {
+      group: group._id,
+      title,
+      type,
+      tags: tags ? tags.split(',').map(tag => tag.trim()) : [],
+      description,
+      uploadedBy: req.user._id
+    };
 
     if (type === 'file') {
         if (!req.file) {
             return res.status(400).json({ success: false, message: 'No file uploaded' });
         }
-        resourceUrl = `uploads/${req.file.filename}`;
-        fileName = req.file.originalname;
+        
+        const path = `unitask/${Date.now()}_${req.file.originalname}`;
+        
+        const { error: uploadError } = await supabase.storage
+          .from('resources')
+          .upload(path, req.file.buffer, { contentType: req.file.mimetype });
+
+        if (uploadError) {
+          console.error('Supabase Upload Error:', uploadError);
+          return res.status(500).json({ success: false, message: 'File upload failed: ' + uploadError.message });
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from('resources')
+          .getPublicUrl(path);
+
+        resourceData = {
+          ...resourceData,
+          url: publicUrlData.publicUrl,
+          fileUrl: publicUrlData.publicUrl,
+          publicId: path,
+          fileType: req.file.mimetype,
+          originalName: req.file.originalname,
+          fileSize: req.file.size
+        };
+        
+        const resource = await Resource.create(resourceData);
+        
+        // Update contribution points
+        const points = 5;
+        await Contribution.findOneAndUpdate(
+            { group: group._id, user: req.user._id },
+            { 
+                $inc: { score: points },
+                $push: { activities: { action: `Uploaded file: ${title}`, points, createdAt: new Date() }}
+            },
+            { upsert: true, new: true }
+        );
+
+        return res.status(201).json({ success: true, data: resource });
     }
 
+    // Link type
     const resource = await Resource.create({
-      group: group._id,
-      title,
-      type,
+      ...resourceData,
       url: resourceUrl,
-      fileOriginalName: fileName,
-      tags: tags ? tags.split(',').map(tag => tag.trim()) : [],
-      description,
-      uploadedBy: req.user._id
+      fileUrl: resourceUrl, // For links, just use the same URL
+      publicId: 'link'
     });
 
     // Update contribution points
-    const points = type === 'file' ? 5 : 3;
+    const points = 3;
     await Contribution.findOneAndUpdate(
         { group: group._id, user: req.user._id },
         { 
             $inc: { score: points },
-            $push: { activities: { action: `Uploaded ${type}: ${title}`, points, createdAt: new Date() }}
+            $push: { activities: { action: `Added link: ${title}`, points, createdAt: new Date() }}
         }
     );
 
@@ -105,12 +161,9 @@ export const deleteResource = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this resource' });
     }
 
-    // If file, delete from storage
-    if (resource.type === 'file') {
-      const filePath = path.join(process.cwd(), resource.url);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
+    // Call delete from Supabase before deleting record
+    if (resource.type === 'file' && resource.publicId && resource.publicId !== 'link') {
+      await supabase.storage.from('resources').remove([resource.publicId]);
     }
 
     await Resource.findByIdAndDelete(req.params.resourceId);
@@ -120,3 +173,28 @@ export const deleteResource = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// @desc    Get resource download URL
+// @route   GET /api/resources/:id/download
+// @access  Private
+export const getDownloadUrl = async (req, res) => {
+  try {
+    const resource = await Resource.findById(req.params.id);
+    if (!resource) {
+      return res.status(404).json({ success: false, message: 'Resource not found' });
+    }
+
+    if (resource.type !== 'file') {
+      return res.status(400).json({ success: false, message: 'Resource is not a file' });
+    }
+
+    res.status(200).json({
+      success: true,
+      downloadUrl: resource.fileUrl,
+      fileName: resource.originalName
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+

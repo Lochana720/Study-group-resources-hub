@@ -105,6 +105,9 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
     try {
       setUploading(true);
       const formData = new FormData();
+      
+      // Add text fields first for more reliable parsing by Multer
+      formData.append('id', groupId); 
       formData.append('type', resourceType);
       formData.append('title', form.title);
       formData.append('tags', form.tags);
@@ -116,11 +119,21 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
         formData.append('url', form.url);
       }
 
-      await api.post(`/groups/${groupId}/resources`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+      // Removing 'Content-Type' header allows Axios to automatically set it 
+      // with the correct multipart boundary string.
+      const fullUrl = `${api.defaults.baseURL || ''}/resources/upload`;
+      console.log(`🚀 Attempting POST to: ${fullUrl}`);
+      console.log(`📦 Group ID being sent: ${groupId}`);
+      
+      await api.post('/resources/upload', formData, {
+        onUploadProgress: (progressEvent) => {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          console.log(`Upload progress: ${percentCompleted}%`);
+        }
       });
 
       toast.success(`Resource ${resourceType === 'file' ? 'uploaded' : 'added'} successfully!`);
+
       setShowModal(false);
       setForm({ title: '', url: '', tags: '', description: '', file: null });
       if (fileRef.current) fileRef.current.value = '';
@@ -136,7 +149,7 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   const handleDelete = async (resourceId) => {
     if (!window.confirm('Delete this resource?')) return;
     try {
-      await api.delete(`/groups/${groupId}/resources/${resourceId}`);
+      await api.delete(`/resources/${resourceId}`);
       toast.success('Resource deleted');
       onUpdate?.();
     } catch {
@@ -145,22 +158,21 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   };
 
   // Handle download
-  const handleDownload = async (url, name) => {
+  const handleDownload = async (resourceId) => {
     try {
-      const response = await fetch(`http://127.0.0.1:5000/${url}`);
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', name);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch {
+      const { data } = await api.get(`/resources/${resourceId}/download`);
+      const { downloadUrl, fileName } = data;
+
+      // Because the backend adds fl_attachment to the Cloudinary URL,
+      // navigating to it will directly trigger a native browser download
+      // without leaving the page.
+      window.location.assign(downloadUrl);
+    } catch (error) {
+      console.error('Download failed:', error);
       toast.error('Download failed');
     }
   };
+
 
   return (
     <div className="space-y-6">
@@ -263,13 +275,14 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
                 <div className="flex items-center gap-1">
                   {resource.type === 'file' ? (
                     <button
-                      onClick={() => handleDownload(resource.url, resource.title)}
+                      onClick={() => handleDownload(resource._id)}
                       className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
                       title="Download"
                     >
                       <Download size={16} />
                     </button>
                   ) : (
+
                     <a
                       href={resource.url.startsWith('http') ? resource.url : `https://${resource.url}`}
                       target="_blank"
