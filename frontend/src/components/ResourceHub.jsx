@@ -147,7 +147,7 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   // Handle download
   const handleDownload = async (url, name) => {
     try {
-      const response = await fetch(`http://localhost:5000/${url}`);
+      const response = await fetch(`http://127.0.0.1:5000/${url}`);
       const blob = await response.blob();
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');

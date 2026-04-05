@@ -220,11 +220,12 @@ export const addComment = async (req, res) => {
     if (mentions && mentions.length > 0) {
       const group = await Group.findById(task.group);
       const notifications = mentions.map(userId => ({
-        user: userId,
+        userId: userId,
         title: 'You were mentioned',
         message: `${req.user.name} mentioned you in task: ${task.title}`,
         type: 'Task',
-        link: `/groups/${group._id}`
+        link: `/groups/${group._id}`,
+        groupId: group._id
       }));
       await Notification.insertMany(notifications);
     }

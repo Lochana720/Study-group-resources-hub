@@ -29,11 +29,11 @@ export default function TaskBurndownChart({ tasks }) {
     // Filter tasks with estimated hours
     const estimatedTasks = tasks.map(t => ({
       ...t,
-      est: t.estimatedHours || 0,
+      est: t.estimatedHours || 1,
       createdAt: new Date(t.createdAt),
       dueDate: t.dueDate ? new Date(t.dueDate) : null,
       completedAt: t.completedAt ? new Date(t.completedAt) : null,
-    })).filter(t => t.est > 0);
+    }));
 
     if (estimatedTasks.length === 0) return null;
 

@@ -15,6 +15,13 @@ export const uploadResource = async (req, res) => {
     }
 
     const { type, title, description, tags, url } = req.body;
+    
+    // Check if user is a member of the group
+    const isMember = group.members.some(m => m.user.toString() === req.user._id.toString());
+    if (!isMember) {
+        return res.status(403).json({ success: false, message: 'Only group members can add resources' });
+    }
+
     let resourceUrl = url;
     let fileName = '';
 

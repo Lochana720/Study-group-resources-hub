@@ -23,6 +23,7 @@ export const createTask = async (req, res) => {
       date,
       startTime,
       endTime,
+      type,
       subjectModule,
       priority,
       status,
@@ -77,6 +78,7 @@ export const createTask = async (req, res) => {
         date: currentDate,
         startTime,
         endTime,
+        type,
         subjectModule,
         priority,
         status,
@@ -154,6 +156,7 @@ export const updateTask = async (req, res) => {
       task.date = req.body.date || task.date;
       task.startTime = req.body.startTime || task.startTime;
       task.endTime = req.body.endTime || task.endTime;
+      task.type = req.body.type || task.type;
       task.subjectModule = req.body.subjectModule !== undefined ? req.body.subjectModule : task.subjectModule;
       task.priority = req.body.priority || task.priority;
       task.status = req.body.status || task.status;
@@ -209,6 +212,7 @@ export const seedDemoTasks = async (req, res) => {
         date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
         startTime: "10:00",
         endTime: "11:00",
+        type: "deadline",
         subjectModule: "ITPM",
         priority: "High",
         status: "Pending",
@@ -221,6 +225,7 @@ export const seedDemoTasks = async (req, res) => {
         date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
         startTime: "14:00",
         endTime: "16:00",
+        type: "lab",
         subjectModule: "DBMS",
         priority: "Medium",
         status: "In Progress",
@@ -233,6 +238,7 @@ export const seedDemoTasks = async (req, res) => {
         date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2),
         startTime: "18:00",
         endTime: "20:00",
+        type: "meeting",
         subjectModule: "Architecture",
         priority: "Medium",
         status: "Pending",
@@ -245,6 +251,7 @@ export const seedDemoTasks = async (req, res) => {
         date: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 5),
         startTime: "09:00",
         endTime: "12:00",
+        type: "exam",
         subjectModule: "Web Development",
         priority: "High",
         status: "Pending",
