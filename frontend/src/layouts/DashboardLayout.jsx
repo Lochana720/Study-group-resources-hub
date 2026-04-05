@@ -319,8 +319,8 @@ const DashboardLayout = () => {
           </div>
         </main>
 
-        {/* Global Chatbot */}
-        <AIAssignmentChatbot />
+        {/* Global Chatbot - Only show on Calendar page */}
+        {location.pathname === "/calendar" && <AIAssignmentChatbot />}
       </div>
     </div>
   );
