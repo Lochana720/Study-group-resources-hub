@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, RefreshCw, TrendingUp } from 'lucide-react';
+import { AlertCircle, RefreshCw, TrendingUp, Download } from 'lucide-react';
 import CircularProgress from '../components/SkillsAnalysis/CircularProgress';
 import ConsistencyCard from '../components/SkillsAnalysis/ConsistencyCard';
 import BehaviorAnalysis from '../components/SkillsAnalysis/BehaviorAnalysis';
@@ -12,6 +12,7 @@ import {
   getProgressChartData,
   getSkillsBreakdown,
 } from '../modules/skills-analysis/skillsAnalysisService';
+import { downloadSkillsAnalysisPDF } from '../modules/skills-analysis/utils/skillsAnalysisPdfExport';
 
 const SkillsAnalysisDashboard = () => {
   const [dashboardData, setDashboardData] = useState(null);
@@ -118,13 +119,22 @@ const SkillsAnalysisDashboard = () => {
               </h1>
               <p className="text-gray-600 mt-2">Track your progress, consistency, and growth</p>
             </div>
-            <button
-              onClick={fetchDashboardData}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Refresh
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={fetchDashboardData}
+                className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Refresh
+              </button>
+              <button
+                onClick={() => downloadSkillsAnalysisPDF(dashboardData, progressData, skillsData)}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Generate PDF
+              </button>
+            </div>
           </div>
         </div>
 
