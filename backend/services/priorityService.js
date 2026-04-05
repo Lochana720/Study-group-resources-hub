@@ -74,11 +74,15 @@ export const calculateWorkloadScore = (realisticDays) => {
  * @returns {Object} Priority data
  */
 export const calculatePriorityScore = (assignment) => {
-  const daysRemaining = calculateDaysRemaining(assignment.deadline);
+  const deadline = assignment.deadline || assignment.date;
+  const hours = assignment.totalEstimatedHours || assignment.estimatedHours || 0;
+  const realisticDays = assignment.realisticDays || 3; // Default 3 days for calendar tasks
+  
+  const daysRemaining = calculateDaysRemaining(deadline);
   
   const urgencyScore = calculateUrgencyScore(daysRemaining);
-  const importanceScore = calculateImportanceScore(assignment.totalEstimatedHours);
-  const workloadScore = calculateWorkloadScore(assignment.realisticDays);
+  const importanceScore = calculateImportanceScore(hours);
+  const workloadScore = calculateWorkloadScore(realisticDays);
   
   // Weighted calculation: Urgency has highest weight
   const priorityScore = Math.round(
@@ -113,12 +117,13 @@ export const prioritizeSortAssignments = (assignments) => {
     .map(assignment => ({
       _id: assignment._id,
       title: assignment.title,
-      course: assignment.course,
-      deadline: assignment.deadline,
-      totalEstimatedHours: assignment.totalEstimatedHours,
-      realisticDays: assignment.realisticDays,
+      course: assignment.course || assignment.subjectModule || "General Study",
+      deadline: assignment.deadline || assignment.date,
+      totalEstimatedHours: assignment.totalEstimatedHours || assignment.estimatedHours || 0,
+      realisticDays: assignment.realisticDays || 3,
       status: assignment.status,
-      aiDescription: assignment.aiDescription,
+      aiDescription: assignment.aiDescription || "",
+      type: assignment.type || "assignment",
       ...calculatePriorityScore(assignment),
     }))
     .filter(a => a.status !== "Completed" && a.status !== "Archived")

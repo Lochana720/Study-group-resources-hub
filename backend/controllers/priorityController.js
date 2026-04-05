@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Assignment from "../models/Assignment.js";
 import Subtask from "../models/Subtask.js";
+import CalendarTask from "../models/CalendarTask.js";
 import { generateBreakdown } from "../services/groqService.js";
 import {
   prioritizeSortAssignments,
@@ -203,12 +204,25 @@ export const deleteAssignment = async (req, res) => {
 export const getAssignmentsSortedByPriority = async (req, res) => {
   try {
     const userId = req.user._id;
+    const assignments = await Assignment.find({ userId }).lean();
+    
+    // Fetch relevant calendar tasks (Deadlines, Exams, Labs)
+    const calendarTasks = await CalendarTask.find({ 
+      userId, 
+      type: { $in: ["deadline", "exam", "lab"] },
+      status: { $ne: "Done" } 
+    }).lean();
 
-    const assignments = await Assignment.find({ userId }).sort({
-      createdAt: -1,
-    });
+    // Map CalendarTasks to the common interface 
+    // prioritizeSortAssignments in service handles the rest of normalization
+    const mappedCalendarTasks = calendarTasks.map(t => ({
+      ...t,
+      status: t.status === "Done" ? "Completed" : (t.status === "Pending" ? "Active" : t.status)
+    }));
 
-    if (!assignments.length) {
+    const combinedTasks = [...assignments, ...mappedCalendarTasks];
+
+    if (!combinedTasks.length) {
       return res.json({
         message: "No assignments found",
         assignments: [],
@@ -216,7 +230,7 @@ export const getAssignmentsSortedByPriority = async (req, res) => {
       });
     }
 
-    const prioritized = prioritizeSortAssignments(assignments);
+    const prioritized = prioritizeSortAssignments(combinedTasks);
     const critical = prioritized.filter(
       (a) => a.priorityBand === "Critical",
     ).length;
@@ -274,8 +288,14 @@ export const getWorkloadAnalysis = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    const assignments = await Assignment.find({ userId });
-    const workload = analyzeWorkload(assignments);
+    const assignments = await Assignment.find({ userId }).lean();
+    const calendarTasks = await CalendarTask.find({ 
+      userId, 
+      type: { $in: ["deadline", "exam", "lab"] },
+      status: { $ne: "Done" } 
+    }).lean();
+    
+    const workload = analyzeWorkload([...assignments, ...calendarTasks]);
 
     const overloaded = workload.filter((day) => day.criticalCount > 2);
 
