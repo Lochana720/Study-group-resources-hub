@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
     Users, 
@@ -336,7 +336,7 @@ const MiniCalendar = ({ tasks, setActiveTab, currentUserId, setHighlightedTaskId
     );
 };
 
-import { useRef } from 'react';
+
 
 const SortableTaskCard = ({ task, onClick, onDelete, groupId, isAdmin, currentUserId, isHighlighted }) => {
     const {
@@ -529,11 +529,8 @@ const GroupDetail = () => {
             
             const isAdminByRole = member?.role === 'admin';
             const isAdminByCreator = (groupRes.data.data.createdBy?._id || groupRes.data.data.createdBy)?.toString() === currentUserId;
-            
-            console.log('Final Admin Check:', { isAdminByRole, isAdminByCreator, role: member?.role, currentUserId, creator: groupRes.data.data.createdBy });
             setIsAdmin(isAdminByRole || isAdminByCreator);
         } catch (error) {
-            console.error('Fetch Group Details Error:', error);
             toast.error('Failed to load group details');
             navigate('/groups');
         } finally {
@@ -703,7 +700,6 @@ const GroupDetail = () => {
     };
 
     // Task Management
-    // Task Management
     const handleAddTask = async (e) => {
         e.preventDefault();
         
@@ -716,7 +712,8 @@ const GroupDetail = () => {
         }
         
         try {
-            await api.post(`/groups/${id}/tasks`, taskForm);
+            const { data } = await api.post(`/groups/${id}/tasks`, taskForm);
+            setTasks(prev => [data.data, ...prev]); // optimistic local add
             toast.success('Task created!');
             setShowTaskModal(false);
             setTaskForm({ 
@@ -731,7 +728,6 @@ const GroupDetail = () => {
                 subtasks: [], 
                 dependsOn: [] 
             });
-            fetchData();
         } catch (error) {
             toast.error('Failed to create task');
         }
@@ -770,11 +766,14 @@ const GroupDetail = () => {
     };
 
     const updateTaskStatus = async (taskId, newStatus) => {
+        // Optimistic update — no full re-fetch needed
+        setTasks(prev => prev.map(t => t._id === taskId ? { ...t, status: newStatus } : t));
         try {
             await api.patch(`/groups/${id}/tasks/${taskId}/status`, { status: newStatus });
             toast.success(`Task moved to ${newStatus}`);
-            fetchData();
         } catch (error) {
+            // Rollback on failure
+            fetchData();
             toast.error(error.response?.data?.message || 'Failed to update task');
         }
     };
@@ -797,8 +796,8 @@ const GroupDetail = () => {
         if (!window.confirm('Delete this resource?')) return;
         try {
             await api.delete(`/groups/${id}/resources/${resourceId}`);
+            setResources(prev => prev.filter(r => r._id !== resourceId)); // optimistic remove
             toast.success('Resource deleted');
-            fetchData();
         } catch (error) {
             toast.error('Failed to delete resource');
         }
@@ -807,7 +806,10 @@ const GroupDetail = () => {
     const handleDownloadResource = async (url, fileName) => {
         try {
             toast.loading(`Downloading ${fileName}...`, { id: 'download' });
-            const response = await fetch(`http://127.0.0.1:5000/${url}`);
+            const baseUrl = api.defaults.baseURL || '';
+            const response = await fetch(`${baseUrl}/${url}`, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+            });
             const blob = await response.blob();
             const downloadUrl = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -1074,8 +1076,8 @@ const GroupDetail = () => {
                                                             onDelete={async (taskId) => {
                                                                 try {
                                                                     await api.delete(`/groups/${id}/tasks/${taskId}`);
+                                                                    setTasks(prev => prev.filter(t => t._id !== taskId));
                                                                     toast.success('Task deleted');
-                                                                    fetchData();
                                                                 } catch (error) {
                                                                     toast.error('Failed to delete task');
                                                                 }
@@ -1367,7 +1369,7 @@ const GroupDetail = () => {
                             </h5>
                             
                             <div className="space-y-6">
-                                {contributions
+                                {[...contributions]
                                     .sort((a, b) => b.score - a.score)
                                     .map((c, idx) => {
                                         const maxScore = Math.max(...contributions.map(cnt => cnt.score), 1);

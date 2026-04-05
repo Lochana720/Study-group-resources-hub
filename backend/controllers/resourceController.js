@@ -1,8 +1,6 @@
 import Resource from '../models/Resource.js';
 import Group from '../models/Group.js';
 import Contribution from '../models/Contribution.js';
-import fs from 'fs';
-import path from 'path';
 import { supabase } from '../config/supabase.js';
 
 
@@ -17,22 +15,17 @@ export const uploadResource = async (req, res) => {
     const finalGroupId = id || groupId || req.params.id;
     
     if (!finalGroupId) {
-        console.error('❌ Missing Group ID in request');
         return res.status(400).json({ success: false, message: 'Group ID is required' });
     }
 
     const group = await Group.findById(finalGroupId);
     if (!group) {
-        console.error('❌ Group not found:', finalGroupId);
         return res.status(404).json({ success: false, message: 'Group not found' });
     }
 
-    // Check if user is a member of the group
     const currentUserId = req.user._id.toString();
     const isMember = group.members.some(m => (m.user?._id || m.user || '').toString() === currentUserId);
-    
     if (!isMember) {
-        console.error(`🚫 User ${currentUserId} not a member of group:`, group.name);
         return res.status(403).json({ success: false, message: 'Only group members can add resources' });
     }
 
@@ -58,7 +51,6 @@ export const uploadResource = async (req, res) => {
           .upload(path, req.file.buffer, { contentType: req.file.mimetype });
 
         if (uploadError) {
-          console.error('Supabase Upload Error:', uploadError);
           return res.status(500).json({ success: false, message: 'File upload failed: ' + uploadError.message });
         }
 
@@ -121,7 +113,8 @@ export const uploadResource = async (req, res) => {
 // @access  Private
 export const getResources = async (req, res) => {
   try {
-    const { search } = req.query;
+    const { search, page = 1, limit = 20 } = req.query;
+    const skip = (parseInt(page) - 1) * parseInt(limit);
     let query = { group: req.params.id };
 
     if (search) {
@@ -131,11 +124,17 @@ export const getResources = async (req, res) => {
       ];
     }
 
-    const resources = await Resource.find(query)
-      .populate('uploadedBy', 'name')
-      .sort({ createdAt: -1 });
+    const [resources, total] = await Promise.all([
+      Resource.find(query)
+        .populate('uploadedBy', 'name')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit))
+        .lean(),
+      Resource.countDocuments(query)
+    ]);
 
-    res.status(200).json({ success: true, data: resources });
+    res.status(200).json({ success: true, data: resources, total });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

@@ -37,10 +37,6 @@ const resourceSchema = new mongoose.Schema({
   fileSize: {
     type: Number
   },
-  fileOriginalName: {
-
-    type: String
-  },
   tags: [String],
   description: {
     type: String,
@@ -54,6 +50,9 @@ const resourceSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+resourceSchema.index({ group: 1, createdAt: -1 }); // getResources sort
+resourceSchema.index({ uploadedBy: 1 });            // Authorization checks
 
 const Resource = mongoose.model('Resource', resourceSchema);
 export default Resource;
