@@ -13,13 +13,12 @@ import Register from "./pages/Register";
 import DashboardOverview from "./pages/Dashboard";
 import ResetPassword from "./pages/ResetPassword";
 import Calendar from "./pages/Calendar";
-import PriorityTracking from "./pages/PriorityTracking";
 import Groups from "./pages/Groups";
 import GroupDetail from "./pages/GroupDetail";
 import JoinGroup from "./pages/JoinGroup";
 import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
 import Profile from "./pages/Profile";
-import WhatToDo from "./pages/WhatToDo";
+import PriorityDashboard from "./pages/SmartPriority";
 
 import Assignments from "./pages/assignments/Assignments";
 import AssignmentDetails from "./pages/assignments/AssignmentDetails";
@@ -54,11 +53,10 @@ function App() {
         {/* Protected */}
         <Route element={user ? <DashboardLayout /> : <Navigate to="/login" />}>
           <Route path="/dashboard" element={<DashboardOverview />} />
-          <Route path="/what-to-do" element={<WhatToDo />} />
           <Route path="/assignments" element={<Assignments />} />
 
           <Route path="/calendar" element={<Calendar />} />
-          <Route path="/priority" element={<PriorityTracking />} />
+          <Route path="/smart-priority" element={<PriorityDashboard />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/groups/:id" element={<GroupDetail />} />
           <Route

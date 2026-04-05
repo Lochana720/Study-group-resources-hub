@@ -241,13 +241,18 @@ export default function AssignmentDetails() {
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {subtasks.map((s) => (
+                  {subtasks.map((s, index) => {
+                    const isSequentialDisabled = !s.completed && index > 0 && !subtasks[index - 1].completed;
+                    
+                    return (
                     <div
                       key={s._id}
                       className={`group flex flex-col p-4 rounded-xl border transition-all duration-200 ${
                         s.completed
                           ? "bg-slate-50 border-slate-200/60"
-                          : "bg-white border-slate-200 hover:border-blue-300 hover:shadow-md hover:shadow-blue-50"
+                          : isSequentialDisabled
+                            ? "bg-slate-50 border-slate-200 opacity-70"
+                            : "bg-white border-slate-200 hover:border-blue-300 hover:shadow-md hover:shadow-blue-50"
                       }`}
                     >
                       <div
@@ -256,16 +261,20 @@ export default function AssignmentDetails() {
                       >
                         <div className="flex items-start gap-4">
                           <div
-                            className="mt-0.5 flex-shrink-0 transition-transform active:scale-75"
+                            className={`mt-0.5 flex-shrink-0 transition-transform ${isSequentialDisabled ? "cursor-not-allowed opacity-50" : "active:scale-75"}`}
                             onClick={(e) => {
                               e.stopPropagation();
+                              if (isSequentialDisabled) {
+                                alert("Please complete the previous subtask first.");
+                                return;
+                              }
                               toggleSubtask(s._id, s.completed);
                             }}
                           >
                             {s.completed ? (
                               <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                             ) : (
-                              <Circle className="w-5 h-5 text-slate-300 group-hover:text-blue-400" />
+                              <Circle className={`w-5 h-5 ${isSequentialDisabled ? "text-slate-300" : "text-slate-300 group-hover:text-blue-400"}`} />
                             )}
                           </div>
                           <span
@@ -294,7 +303,7 @@ export default function AssignmentDetails() {
                         </div>
                       )}
                     </div>
-                  ))}
+                  )})}
                 </div>
               )}
             </div>
