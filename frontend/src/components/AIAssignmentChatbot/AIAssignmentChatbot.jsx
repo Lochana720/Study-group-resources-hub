@@ -167,6 +167,14 @@ const AIAssignmentChatbot = () => {
           type: "bot",
           text: "📝 Planning Study Sessions:\n\n1. Identify your deadlines\n2. Work backwards from due dates\n3. Block out study time on calendar\n4. Account for breaks & other tasks\n5. Adjust as needed\n\nGood planning = less stress!",
         },
+        "add": {
+          type: "bot",
+          text: "➕ Adding New Tasks to Calendar:\n\n1. Click the **'+ ADD NEW TASK'** button in the top right.\n2. Or simply **Click on any Date Tile** on the calendar.\n3. Fill in the Title, Description, and Estimated Hours.\n4. Choose if it's a **Study Group** meeting.\n5. Click **'SAVE CHANGES'**.\n\nNote: Remember the **8h/3-Task rule**—you cannot add more if the day is full!",
+        },
+        "seed": {
+          type: "bot",
+          text: "✨ Using the 'SEED DEMO DATA' Button:\n\nThis button is designed specifically for your **live presentations** and demos.\n\n• **What it does**: Automatically populates your calendar with realistic university-style tasks (e.g., 'ITPM Proposal', 'System Architecture Exam').\n• **Why use it**: It saves you time during your 2-minute demo by ensuring your calendar looks full and professional without manual entry.\n• **How it works**: It sends a request to the backend to generate and store several sample tasks into your account instantly.",
+        },
       };
 
       for (const [key, response] of Object.entries(responses)) {
@@ -385,7 +393,7 @@ const AIAssignmentChatbot = () => {
       >
         <button
           onClick={() => { setIsOpen(true); }}
-          className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300 animate-pulse"
+          className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300"
           title={`Open ${pageContext.title}`}
         >
           <Headphones className="w-8 h-8" />
