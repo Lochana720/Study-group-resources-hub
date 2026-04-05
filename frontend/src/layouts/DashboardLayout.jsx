@@ -113,18 +113,7 @@ const DashboardLayout = () => {
             </Link>
           )}
 
-          {/* Desktop collapse toggle */}
-          <button
-            onClick={() => setIsSidebarCollapsed((c) => !c)}
-            title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={`hidden md:flex items-center justify-center w-8 h-8 rounded-lg
-                        text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all duration-200
-                        ${isSidebarCollapsed ? "mx-auto" : "ml-auto"}`}
-          >
-            {isSidebarCollapsed
-              ? <PanelLeftOpen size={18} />
-              : <PanelLeftClose size={18} />}
-          </button>
+
 
           {/* Mobile close button */}
           <button
@@ -136,12 +125,21 @@ const DashboardLayout = () => {
         </div>
 
         {/* NAV */}
-        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-hide">
-          {!isSidebarCollapsed && (
-            <p className="px-3 text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3">
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-hide">
+          <div className={`flex items-center mb-4 transition-all duration-300 ${isSidebarCollapsed ? 'justify-center' : 'justify-between px-2'}`}>
+            <p className={`text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap overflow-hidden transition-all duration-200 ${isSidebarCollapsed ? 'md:w-0 md:opacity-0 hidden md:block' : 'opacity-100'}`}>
               Main Menu
             </p>
-          )}
+            <button
+              onClick={() => setIsSidebarCollapsed((c) => !c)}
+              title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200/50 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 hover:shadow-md transition-all duration-300 group"
+            >
+              {isSidebarCollapsed
+                ? <PanelLeftOpen size={16} className="group-hover:scale-110 transition-transform" />
+                : <PanelLeftClose size={16} className="group-hover:scale-110 transition-transform" />}
+            </button>
+          </div>
 
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
@@ -227,22 +225,22 @@ const DashboardLayout = () => {
 
         {/* HEADER */}
         <header className={`
-          h-20 bg-white/70 backdrop-blur-xl border-slate-200/60
-          flex justify-between items-center px-4 md:px-8 z-30 transition-all duration-300
+          h-16 bg-white/70 backdrop-blur-xl border-slate-200/60
+          flex justify-between items-center px-4 md:px-6 z-30 transition-all duration-300
           border-b ${scrolled ? "shadow-sm border-slate-200 bg-white/90" : "border-transparent"}
         `}>
           <div className="flex items-center gap-4">
             {/* Mobile hamburger */}
             <button
               onClick={() => setIsMobileMenuOpen(true)}
-              className="md:hidden p-2.5 text-slate-500 bg-white border border-slate-200
-                         hover:bg-slate-50 hover:text-blue-600 rounded-xl shadow-sm transition-all"
+              className="md:hidden p-2.5 text-slate-500 bg-white border border-slate-200/60
+                         hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 group"
             >
-              <Menu size={20} />
+              <Menu size={20} className="group-hover:scale-110 transition-transform" />
             </button>
 
             <div className="flex flex-col">
-              <h1 className="text-xl font-bold text-slate-800 tracking-tight">
+              <h1 className="text-lg font-bold text-slate-800 tracking-tight">
                 {currentNav?.label || "Dashboard"}
               </h1>
             </div>
@@ -313,7 +311,7 @@ const DashboardLayout = () => {
         {/* PAGE CONTENT */}
         <main
           id="main-scroll-area"
-          className="flex-1 overflow-y-auto p-4 md:p-8"
+          className="flex-1 overflow-y-auto p-1"
           onScroll={(e) => setScrolled(e.target.scrollTop > 10)}
         >
           <div className="mx-auto h-full">
