@@ -20,7 +20,25 @@ const resourceSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  fileUrl: {
+    type: String,
+    required: true
+  },
+  publicId: {
+    type: String,
+    required: true
+  },
+  fileType: {
+    type: String
+  },
+  originalName: {
+    type: String
+  },
+  fileSize: {
+    type: Number
+  },
   fileOriginalName: {
+
     type: String
   },
   tags: [String],

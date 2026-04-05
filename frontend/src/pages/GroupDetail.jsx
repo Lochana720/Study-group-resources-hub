@@ -88,6 +88,8 @@ import { useAuth } from '../context/AuthContext';
 import TaskDetailsModal from '../components/TaskDetailsModal';
 import TaskBurndownChart from '../components/TaskBurndownChart';
 import ResourceHub from '../components/ResourceHub';
+import AIHealthReport from '../components/AIHealthReport'
+import AITaskDistributor from '../components/AITaskDistributor'
 import { validateTaskForm, validateEmail, validateUsageLimit, validateInviteCode, hasErrors } from '../utils/validation';
 
 
@@ -379,6 +381,7 @@ const GroupDetail = () => {
     const [selectedTask, setSelectedTask] = useState(null);
     const [prioritizing, setPrioritizing] = useState(false);
     const [highlightedTaskId, setHighlightedTaskId] = useState(null);
+    const [showAIDistributor, setShowAIDistributor] = useState(false);
 
     // Clear highlight after 2s
     useEffect(() => {
@@ -438,7 +441,7 @@ const GroupDetail = () => {
             const [groupRes, tasksRes, resourcesRes, contributionsRes, activityRes] = await Promise.all([
                 api.get(`/groups/${id}`),
                 api.get(`/groups/${id}/tasks`),
-                api.get(`/groups/${id}/resources`),
+                api.get(`/resources/group/${id}`),
                 api.get(`/groups/${id}/contributions`),
                 api.get(`/groups/${id}/activity`)
             ]);
@@ -584,7 +587,11 @@ const GroupDetail = () => {
         }
     };
 
-    const handleShare = (platform) => {
+    const handleShare = useCallback((platform, e) => {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
         // Validation
         if (!group.inviteCode) {
           toast.error('Please generate an invite code first');
@@ -597,9 +604,13 @@ const GroupDetail = () => {
         if (platform === 'whatsapp') {
             window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
         } else if (platform === 'email') {
-            window.location.href = `mailto:?subject=${encodeURIComponent(`Study Group Invitation: ${group.name}`)}&body=${encodeURIComponent(message)}`;
+            const mailtoUrl = `mailto:?subject=${encodeURIComponent(`Study Group Invitation: ${group.name}`)}&body=${encodeURIComponent(message)}`;
+            // Use a temporary link to trigger mailto reliably without side effects
+            const tempLink = document.createElement('a');
+            tempLink.href = mailtoUrl;
+            tempLink.click();
         }
-    };
+    }, [group?.inviteCode, group?.name]);
 
     const handleLeaveGroup = async () => {
         if (!window.confirm('Are you sure you want to leave this group?')) return;
@@ -947,10 +958,26 @@ const GroupDetail = () => {
                 {activeTab === 'tasks' && (
                     <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
                         {isAdmin && (
-                            <div className="flex justify-end mb-4">
-                                <Button onClick={() => setShowTaskModal(true)} className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-6 py-2 shadow-sm font-medium">
-                                    + Add Task
+                            <div className="flex justify-end gap-3 mb-4">
+                                <Button 
+                                    onClick={() => setShowAIDistributor(!showAIDistributor)} 
+                                    className={`rounded-[10px] px-6 py-2 shadow-sm font-medium flex items-center gap-2 transition-all ${
+                                        showAIDistributor 
+                                        ? 'bg-indigo-600 text-white hover:bg-indigo-700' 
+                                        : 'bg-white border border-indigo-200 text-indigo-600 hover:bg-indigo-50'
+                                    }`}
+                                >
+                                    <Sparkles size={16} /> 🎯 AI Distributor
                                 </Button>
+                                <Button onClick={() => setShowTaskModal(true)} className="bg-[rgb(85,74,228)] hover:bg-[rgb(75,64,218)] text-white rounded-[10px] px-6 py-2 shadow-sm font-medium flex items-center gap-1">
+                                    <Plus size={18} /> Add Task
+                                </Button>
+                            </div>
+                        )}
+
+                        {showAIDistributor && isAdmin && (
+                            <div className="animate-in slide-in-from-top-4 duration-300">
+                                <AITaskDistributor groupId={id} onTaskCreated={fetchData} />
                             </div>
                         )}
 
@@ -1122,13 +1149,15 @@ const GroupDetail = () => {
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Quick Share:</span>
                                                     <div className="flex gap-2">
                                                         <button 
-                                                            onClick={() => handleShare('whatsapp')}
+                                                            type="button"
+                                                            onClick={(e) => handleShare('whatsapp', e)}
                                                             className="flex items-center gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm"
                                                         >
                                                             <MessageCircle size={14} /> WhatsApp
                                                         </button>
                                                         <button 
-                                                            onClick={() => handleShare('email')}
+                                                            type="button"
+                                                            onClick={(e) => handleShare('email', e)}
                                                             className="flex items-center gap-2 bg-[#EA4335] hover:bg-[#C5221F] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-sm"
                                                         >
                                                             <Mail size={14} /> Email
@@ -1314,7 +1343,9 @@ const GroupDetail = () => {
                 )}
 
                 {activeTab === 'analytics' && (
-                    <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+                    <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+                        <AIHealthReport groupId={id} />
+                        
                         <div className="bg-white p-8 rounded-[14px] border border-gray-200 shadow-sm min-h-[500px] flex flex-col">
                             <div className="flex justify-between items-center mb-8">
                                 <h5 className="font-bold text-slate-800 text-sm flex items-center gap-2">
