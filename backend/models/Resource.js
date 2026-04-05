@@ -46,6 +46,15 @@ const resourceSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true
+  },
+  aiSummary: {
+    text: { type: String, default: null },
+    generatedAt: { type: Date, default: null },
+    status: {
+      type: String,
+      enum: ['pending', 'generated', 'failed', 'not_applicable'],
+      default: null
+    }
   }
 }, {
   timestamps: true

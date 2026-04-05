@@ -78,7 +78,7 @@ export const uploadResource = async (req, res) => {
                 $inc: { score: points },
                 $push: { activities: { action: `Uploaded file: ${title}`, points, createdAt: new Date() }}
             },
-            { upsert: true, new: true }
+            { upsert: true, returnDocument: 'after' }
         );
 
         return res.status(201).json({ success: true, data: resource });
