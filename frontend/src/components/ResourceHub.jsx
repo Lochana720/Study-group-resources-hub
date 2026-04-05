@@ -1,8 +1,8 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import { 
   FileText, Link as LinkIcon, Trash2, Download, ExternalLink, 
   Upload, Plus, X, Search, Filter, File, FileSpreadsheet, 
-  FileArchive, FileArchive as ZipIcon 
+  FileArchive
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
@@ -30,40 +30,35 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   });
 
   // Get all unique tags
-  const allTags = [...new Set(resources?.flatMap(r => r.tags || []))];
+  const allTags = useMemo(() =>
+    [...new Set(resources?.flatMap(r => r.tags || []))],
+    [resources]
+  );
 
   // Filter resources
-  const filteredResources = resources?.filter(r => {
-    const matchesSearch = r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         r.tags?.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesTag = !filterTag || r.tags?.includes(filterTag);
-    return matchesSearch && matchesTag;
-  }) || [];
+  const filteredResources = useMemo(() =>
+    (resources || []).filter(r => {
+      const matchesSearch = r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           r.tags?.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesTag = !filterTag || r.tags?.includes(filterTag);
+      return matchesSearch && matchesTag;
+    }),
+    [resources, searchQuery, filterTag]
+  );
 
   // Get file icon
-  const getFileIcon = (fileName = '') => {
+  const getFileIcon = useCallback((fileName = '') => {
     const ext = fileName.split('.').pop()?.toLowerCase() || '';
     const iconProps = { size: 20, className: 'text-slate-400' };
-    
     switch (ext) {
-      case 'pdf':
-        return <FileText {...iconProps} className='text-red-500' />;
-      case 'doc':
-      case 'docx':
-        return <FileText {...iconProps} className='text-blue-500' />;
-      case 'xls':
-      case 'xlsx':
-        return <FileSpreadsheet {...iconProps} className='text-green-500' />;
-      case 'ppt':
-      case 'pptx':
-        return <FileText {...iconProps} className='text-orange-500' />;
-      case 'zip':
-      case 'rar':
-        return <FileArchive {...iconProps} className='text-purple-500' />;
-      default:
-        return <File {...iconProps} />;
+      case 'pdf': return <FileText {...iconProps} className='text-red-500' />;
+      case 'doc': case 'docx': return <FileText {...iconProps} className='text-blue-500' />;
+      case 'xls': case 'xlsx': return <FileSpreadsheet {...iconProps} className='text-green-500' />;
+      case 'ppt': case 'pptx': return <FileText {...iconProps} className='text-orange-500' />;
+      case 'zip': case 'rar': return <FileArchive {...iconProps} className='text-purple-500' />;
+      default: return <File {...iconProps} />;
     }
-  };
+  }, []);
 
   // Handle form submission
   const handleSubmit = async (e) => {
@@ -119,18 +114,8 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
         formData.append('url', form.url);
       }
 
-      // Removing 'Content-Type' header allows Axios to automatically set it 
-      // with the correct multipart boundary string.
       const fullUrl = `${api.defaults.baseURL || ''}/resources/upload`;
-      console.log(`🚀 Attempting POST to: ${fullUrl}`);
-      console.log(`📦 Group ID being sent: ${groupId}`);
-      
-      await api.post('/resources/upload', formData, {
-        onUploadProgress: (progressEvent) => {
-          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          console.log(`Upload progress: ${percentCompleted}%`);
-        }
-      });
+      await api.post('/resources/upload', formData);
 
       toast.success(`Resource ${resourceType === 'file' ? 'uploaded' : 'added'} successfully!`);
 
@@ -161,14 +146,9 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   const handleDownload = async (resourceId) => {
     try {
       const { data } = await api.get(`/resources/${resourceId}/download`);
-      const { downloadUrl, fileName } = data;
-
-      // Because the backend adds fl_attachment to the Cloudinary URL,
-      // navigating to it will directly trigger a native browser download
-      // without leaving the page.
+      const { downloadUrl } = data;
       window.location.assign(downloadUrl);
     } catch (error) {
-      console.error('Download failed:', error);
       toast.error('Download failed');
     }
   };

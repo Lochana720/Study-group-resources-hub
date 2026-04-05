@@ -50,5 +50,8 @@ const groupSchema = new mongoose.Schema({
   timestamps: true
 });
 
+groupSchema.index({ 'members.user': 1 }); // For getMyGroups
+groupSchema.index({ createdBy: 1 });       // For admin/creator checks
+
 const Group = mongoose.model('Group', groupSchema);
 export default Group;
