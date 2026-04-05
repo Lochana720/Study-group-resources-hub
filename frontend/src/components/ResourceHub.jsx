@@ -1,12 +1,13 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import { 
   FileText, Link as LinkIcon, Trash2, Download, ExternalLink, 
   Upload, Plus, X, Search, Filter, File, FileSpreadsheet, 
-  FileArchive, FileArchive as ZipIcon 
+  FileArchive
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
 import { validateFile, validateURL, validateTitle } from '../utils/validation';
+import ResourceSummaryBadge from './ResourceSummaryBadge';
 
 /**
  * ResourceHub Component
@@ -30,40 +31,41 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   });
 
   // Get all unique tags
-  const allTags = [...new Set(resources?.flatMap(r => r.tags || []))];
+  const allTags = useMemo(() =>
+    [...new Set(resources?.flatMap(r => r.tags || []))],
+    [resources]
+  );
 
   // Filter resources
-  const filteredResources = resources?.filter(r => {
-    const matchesSearch = r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         r.tags?.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesTag = !filterTag || r.tags?.includes(filterTag);
-    return matchesSearch && matchesTag;
-  }) || [];
+  const filteredResources = useMemo(() =>
+    (resources || []).filter(r => {
+      const matchesSearch = r.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                           r.tags?.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesTag = !filterTag || r.tags?.includes(filterTag);
+      return matchesSearch && matchesTag;
+    }),
+    [resources, searchQuery, filterTag]
+  );
+
+  // Local summary updates (without full re-fetch)
+  const [localSummaries, setLocalSummaries] = useState({});
+  const handleSummaryGenerated = useCallback((resourceId, newSummary) => {
+    setLocalSummaries(prev => ({ ...prev, [resourceId]: newSummary }));
+  }, []);
 
   // Get file icon
-  const getFileIcon = (fileName = '') => {
+  const getFileIcon = useCallback((fileName = '') => {
     const ext = fileName.split('.').pop()?.toLowerCase() || '';
     const iconProps = { size: 20, className: 'text-slate-400' };
-    
     switch (ext) {
-      case 'pdf':
-        return <FileText {...iconProps} className='text-red-500' />;
-      case 'doc':
-      case 'docx':
-        return <FileText {...iconProps} className='text-blue-500' />;
-      case 'xls':
-      case 'xlsx':
-        return <FileSpreadsheet {...iconProps} className='text-green-500' />;
-      case 'ppt':
-      case 'pptx':
-        return <FileText {...iconProps} className='text-orange-500' />;
-      case 'zip':
-      case 'rar':
-        return <FileArchive {...iconProps} className='text-purple-500' />;
-      default:
-        return <File {...iconProps} />;
+      case 'pdf': return <FileText {...iconProps} className='text-red-500' />;
+      case 'doc': case 'docx': return <FileText {...iconProps} className='text-blue-500' />;
+      case 'xls': case 'xlsx': return <FileSpreadsheet {...iconProps} className='text-green-500' />;
+      case 'ppt': case 'pptx': return <FileText {...iconProps} className='text-orange-500' />;
+      case 'zip': case 'rar': return <FileArchive {...iconProps} className='text-purple-500' />;
+      default: return <File {...iconProps} />;
     }
-  };
+  }, []);
 
   // Handle form submission
   const handleSubmit = async (e) => {
@@ -105,6 +107,9 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
     try {
       setUploading(true);
       const formData = new FormData();
+      
+      // Add text fields first for more reliable parsing by Multer
+      formData.append('id', groupId); 
       formData.append('type', resourceType);
       formData.append('title', form.title);
       formData.append('tags', form.tags);
@@ -116,11 +121,11 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
         formData.append('url', form.url);
       }
 
-      await api.post(`/groups/${groupId}/resources`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const fullUrl = `${api.defaults.baseURL || ''}/resources/upload`;
+      await api.post('/resources/upload', formData);
 
       toast.success(`Resource ${resourceType === 'file' ? 'uploaded' : 'added'} successfully!`);
+
       setShowModal(false);
       setForm({ title: '', url: '', tags: '', description: '', file: null });
       if (fileRef.current) fileRef.current.value = '';
@@ -136,7 +141,7 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   const handleDelete = async (resourceId) => {
     if (!window.confirm('Delete this resource?')) return;
     try {
-      await api.delete(`/groups/${groupId}/resources/${resourceId}`);
+      await api.delete(`/resources/${resourceId}`);
       toast.success('Resource deleted');
       onUpdate?.();
     } catch {
@@ -145,22 +150,16 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
   };
 
   // Handle download
-  const handleDownload = async (url, name) => {
+  const handleDownload = async (resourceId) => {
     try {
-      const response = await fetch(`http://127.0.0.1:5000/${url}`);
-      const blob = await response.blob();
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', name);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch {
+      const { data } = await api.get(`/resources/${resourceId}/download`);
+      const { downloadUrl } = data;
+      window.location.assign(downloadUrl);
+    } catch (error) {
       toast.error('Download failed');
     }
   };
+
 
   return (
     <div className="space-y-6">
@@ -241,6 +240,17 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
                 </div>
               </div>
 
+              {/* AI Summary Badge — below title, above tags */}
+              <ResourceSummaryBadge
+                groupId={groupId}
+                resourceId={resource._id}
+                resourceType={resource.type}
+                existingSummary={localSummaries[resource._id] ?? resource.aiSummary}
+                resourceTitle={resource.title}
+                resourceUrl={resource.url}
+                onSummaryGenerated={(newSummary) => handleSummaryGenerated(resource._id, newSummary)}
+              />
+
               {/* Tags */}
               {resource.tags?.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-3">
@@ -263,13 +273,14 @@ export default function ResourceHub({ groupId, isAdmin, currentUserId, resources
                 <div className="flex items-center gap-1">
                   {resource.type === 'file' ? (
                     <button
-                      onClick={() => handleDownload(resource.url, resource.title)}
+                      onClick={() => handleDownload(resource._id)}
                       className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
                       title="Download"
                     >
                       <Download size={16} />
                     </button>
                   ) : (
+
                     <a
                       href={resource.url.startsWith('http') ? resource.url : `https://${resource.url}`}
                       target="_blank"

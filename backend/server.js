@@ -10,9 +10,13 @@ import calendarRoutes from "./routes/calendarRoutes.js";
 import priorityRoutes from "./routes/priorityRoutes.js";
 import chatbotRoutes from "./routes/chatbotRoutes.js";
 import skillsAnalysisRoutes from "./skills-analysis/routes/skillsAnalysisRoutes.js";
-import groupRoutes from "./routes/groupRoutes.js";
+import groupRoutes from "./routes/groupRoutes.v2.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import aiGroupRoutes from "./routes/aiGroupRoutes.js";
+import resourceRoutes from "./routes/resourceRoutes.js";
+import resourceSummaryRoutes from "./routes/resourceSummaryRoutes.js";
 import { initTaskCronJobs } from "./cron/taskCron.js";
+
 import studyRoutes from "./routes/studyRoutes.js";
 import { initializeSkillsAnalysisReportJob } from "./jobs/skillsAnalysisReportJob.js";
 
@@ -35,7 +39,7 @@ app.use(express.json());
 app.use(cors());
 
 // Serve static files
-app.use("/uploads", express.static("uploads"));
+// app.use("/uploads", express.static("uploads"));
 
 // Health Check
 app.get("/api/health", (req, res) =>
@@ -52,7 +56,9 @@ app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/skills-analysis", skillsAnalysisRoutes);
 app.use("/api/study", studyRoutes);
 app.use("/api/groups", groupRoutes);
+app.use("/api/resources", resourceRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/groups", resourceSummaryRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -62,5 +62,10 @@ const groupTaskSchema = new mongoose.Schema({
   timestamps: true
 });
 
+groupTaskSchema.index({ group: 1, status: 1 });        // Kanban column queries
+groupTaskSchema.index({ group: 1, createdAt: -1 });    // getGroupTasks sort
+groupTaskSchema.index({ group: 1, completedAt: 1 });   // Burndown chart
+groupTaskSchema.index({ assignedTo: 1 });              // Member task assignment
+
 const GroupTask = mongoose.model('GroupTask', groupTaskSchema);
 export default GroupTask;
