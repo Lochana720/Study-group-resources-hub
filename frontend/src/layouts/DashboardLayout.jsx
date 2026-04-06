@@ -182,10 +182,9 @@ const DashboardLayout = () => {
                   className={`
                     relative flex items-center gap-3.5 px-3 py-3 rounded-xl transition-all duration-200
                     font-medium text-[15px] overflow-hidden
-                    ${
-                      isActive
-                        ? "bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    ${isActive
+                      ? "bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50"
+                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                     }
                     ${isSidebarCollapsed ? "md:justify-center md:px-0" : ""}
                   `}
@@ -391,7 +390,7 @@ const DashboardLayout = () => {
         </main>
 
         {/* Global Chatbot - Only show on Calendar page */}
-        {location.pathname === "/calendar" && <AIAssignmentChatbot />}
+        <AIAssignmentChatbot />
       </div>
     </div>
   );

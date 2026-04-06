@@ -100,7 +100,7 @@ const AIAssignmentChatbot = () => {
     setIsOpen(false);
   };
 
- pdf_genarate_skills
+
 
   const getGuidanceMessages = (userMessage) => {
     const message = userMessage.toLowerCase();
@@ -336,7 +336,6 @@ const AIAssignmentChatbot = () => {
     };
   };
 
- main
   const handleSendMessage = async () => {
     if (!inputValue.trim()) return;
 
