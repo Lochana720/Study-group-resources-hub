@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Headphones, X, Send } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../utils/api";
 
 const AIAssignmentChatbot = () => {
@@ -99,6 +99,8 @@ const AIAssignmentChatbot = () => {
   const handleClose = () => {
     setIsOpen(false);
   };
+
+ pdf_genarate_skills
 
   const getGuidanceMessages = (userMessage) => {
     const message = userMessage.toLowerCase();
@@ -334,6 +336,7 @@ const AIAssignmentChatbot = () => {
     };
   };
 
+ main
   const handleSendMessage = async () => {
     if (!inputValue.trim()) return;
 
@@ -344,25 +347,43 @@ const AIAssignmentChatbot = () => {
     };
 
     setMessages((prev) => [...prev, userMessage]);
+    const userInput = inputValue;
     setInputValue("");
     setLoading(true);
 
     try {
-      // Get AI-guided response
-      const response = getGuidanceMessages(inputValue);
+      // Prepare conversation history for context
+      const history = messages.slice(-3).map((msg) => ({
+        role: msg.type === "user" ? "user" : "assistant",
+        content: msg.text,
+      }));
 
-      setTimeout(() => {
+      // Call AI endpoint
+      const response = await api.post("/chatbot/ai-message", {
+        message: userInput,
+        context: pageContext.context,
+        history: history,
+      });
+
+      if (response.data.success) {
+        const botMessage = {
+          id: messages.length + 2,
+          type: "bot",
+          text: response.data.message,
+        };
+        setMessages((prev) => [...prev, botMessage]);
+      } else {
         setMessages((prev) => [
           ...prev,
           {
             id: prev.length + 1,
-            ...response,
+            type: "bot",
+            text: "Sorry, I encountered an issue. Please try again!",
           },
         ]);
-        setLoading(false);
-      }, 300);
+      }
     } catch (err) {
-      console.error("Failed to get guidance", err);
+      console.error("Failed to get AI response", err);
       setMessages((prev) => [
         ...prev,
         {
@@ -371,6 +392,7 @@ const AIAssignmentChatbot = () => {
           text: "Sorry, I encountered an issue. Please try again!",
         },
       ]);
+    } finally {
       setLoading(false);
     }
   };
