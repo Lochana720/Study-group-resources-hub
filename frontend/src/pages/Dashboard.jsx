@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import api from "../utils/api";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -14,10 +15,11 @@ import {
   BookOpen,
   TrendingUp,
   Sparkles,
-  ChevronRight
+  ChevronRight,
 } from "lucide-react";
 
-const Dashboard = ({ user }) => {
+const Dashboard = () => {
+  const { user } = useAuth();
   const [assignments, setAssignments] = useState([]);
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -132,7 +134,7 @@ const Dashboard = ({ user }) => {
 
           <div className="mt-4 xl:mt-0 w-full xl:w-auto">
             <button
-              onClick={() => navigate("/what-to-do")}
+              onClick={() => navigate("/smart-priority")}
               className="w-full sm:w-auto group relative overflow-hidden bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-400 hover:to-red-400 text-white px-8 py-4 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all duration-300 shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 hover:-translate-y-1"
             >
               <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out"></div>

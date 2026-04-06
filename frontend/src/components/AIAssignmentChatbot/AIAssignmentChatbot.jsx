@@ -100,6 +100,243 @@ const AIAssignmentChatbot = () => {
     setIsOpen(false);
   };
 
+ pdf_genarate_skills
+
+  const getGuidanceMessages = (userMessage) => {
+    const message = userMessage.toLowerCase();
+    const context = pageContext.context;
+
+    // Dashboard context
+    if (context === "dashboard") {
+      const responses = {
+        "overview": {
+          type: "bot",
+          text: "📊 Dashboard Overview:\n\n• **Active Assignments**: See all your current tasks\n• **Recent Deadlines**: Check what's coming up\n• **Progress Stats**: View your overall performance\n• **Quick Actions**: Add new assignments or access tools\n• **Study Calendar**: See your planned study schedule\n\nClick any section to dive deeper!",
+        },
+        "recent": {
+          type: "bot",
+          text: "🔔 Recent Activity:\n\n• Shows your latest completed tasks\n• Displays upcoming deadlines\n• Tracks assignment updates\n• Shows study progress\n\nStay on top of your work with the recent activity feed!",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Dashboard overview\n• Recent assignments\n• Deadline management\n• Navigation tips\n\nWhat would you like to know? 😊",
+      };
+    }
+
+    // Assignments context
+    if (context === "assignments") {
+      const responses = {
+        "add": {
+          type: "bot",
+          text: "➕ Creating New Assignments:\n\n1. Click '+ Add Assignment' button\n2. Enter assignment title & course\n3. Describe the assignment requirements\n4. AI analyzes and breaks it down\n5. Review subtasks and time estimates\n6. Click 'Save' to create\n\nTip: Be descriptive for better AI breakdown!",
+        },
+        "subtask": {
+          type: "bot",
+          text: "✅ Managing Subtasks:\n\n• Click an assignment to expand subtasks\n• Mark subtasks as complete\n• Each subtask shows effort estimate\n• Progress updates automatically\n• Reorder subtasks by dragging\n• Edit subtask details as needed\n\nSmaller tasks = easier tracking!",
+        },
+        "filter": {
+          type: "bot",
+          text: "🔍 Filtering Assignments:\n\n• **Status**: Active, Completed, Overdue\n• **Course**: Filter by subject\n• **Priority**: High, Medium, Low\n• **Deadline**: Sort by due date\n\nCustomize your view to focus on what matters!",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Adding new assignments\n• Managing subtasks\n• Filtering & organizing\n• Tracking progress\n• Setting deadlines\n\nWhat do you need? 😊",
+      };
+    }
+
+    // Calendar context
+    if (context === "calendar") {
+      const responses = {
+        "schedule": {
+          type: "bot",
+          text: "📆 Using the Study Calendar:\n\n1. View month/week/day layouts\n2. See all your assignments and deadlines\n3. Plan your study sessions\n4. Block out focus time\n5. Check task breakdowns per day\n\nSync with your assignments for automatic planning!",
+        },
+        "deadline": {
+          type: "bot",
+          text: "📅 Managing Deadlines:\n\n• Red dates = Overdue tasks\n• Blue dates = Upcoming deadlines\n• Green dates = Completed tasks\n• Click any date to see details\n• Drag tasks to reschedule\n\nStay ahead of deadlines!",
+        },
+        "plan": {
+          type: "bot",
+          text: "📝 Planning Study Sessions:\n\n1. Identify your deadlines\n2. Work backwards from due dates\n3. Block out study time on calendar\n4. Account for breaks & other tasks\n5. Adjust as needed\n\nGood planning = less stress!",
+        },
+        "add": {
+          type: "bot",
+          text: "➕ Adding New Tasks to Calendar:\n\n1. Click the **'+ ADD NEW TASK'** button in the top right.\n2. Or simply **Click on any Date Tile** on the calendar.\n3. Fill in the Title, Description, and Estimated Hours.\n4. Choose if it's a **Study Group** meeting.\n5. Click **'SAVE CHANGES'**.\n\nNote: Remember the **8h/3-Task rule**—you cannot add more if the day is full!",
+        },
+        "seed": {
+          type: "bot",
+          text: "✨ Using the 'SEED DEMO DATA' Button:\n\nThis button is designed specifically for your **live presentations** and demos.\n\n• **What it does**: Automatically populates your calendar with realistic university-style tasks (e.g., 'ITPM Proposal', 'System Architecture Exam').\n• **Why use it**: It saves you time during your 2-minute demo by ensuring your calendar looks full and professional without manual entry.\n• **How it works**: It sends a request to the backend to generate and store several sample tasks into your account instantly.",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Calendar navigation\n• Scheduling tasks\n• Managing deadlines\n• Planning study sessions\n• Optimizing your calendar\n\nWhat would you like help with? 😊",
+      };
+    }
+
+    // Priority & Tracking context
+    if (context === "priority") {
+      const responses = {
+        "priority": {
+          type: "bot",
+          text: "🎯 Understanding Priority Levels:\n\n• **Critical (🔴 Red)**: Score ≥85, DO NOW!\n• **High (🟠 Orange)**: Score 65-84, Soon\n• **Medium (🟡 Yellow)**: Score 45-64, Plan\n• **Low (🟢 Green)**: Score <45, Flexible\n\nFactor in: deadline, difficulty, importance!",
+        },
+        "tracking": {
+          type: "bot",
+          text: "📊 Tracking Your Progress:\n\n• Progress bars show % complete\n• Subtasks update your overall progress\n• Risk indicator warns of delays\n• Completion timeline shows workload\n• Daily limits help with planning\n\nMonitor regularly to stay on track!",
+        },
+        "workload": {
+          type: "bot",
+          text: "💪 Managing Your Workload:\n\n1. Review daily study limit\n2. Check hours vs. available time\n3. Prioritize critical tasks\n4. Break work into smaller chunks\n5. Take regular breaks\n\nBalance is key to success!",
+        },
+        "risk": {
+          type: "bot",
+          text: "⚠️ Risk Indicators:\n\n• Shows likelihood of missing deadline\n• Based on progress & time remaining\n• Red = High risk (start immediately!)\n• Yellow = Moderate risk (plan soon)\n• Green = On track (maintain pace)\n\nAct early to prevent delays!",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Priority levels & scoring\n• Progress tracking\n• Workload management\n• Risk assessment\n• Deadline management\n\nWhat do you want to know? 😊",
+      };
+    }
+
+    // Study Groups context
+    if (context === "groups") {
+      const responses = {
+        "join": {
+          type: "bot",
+          text: "👥 Joining Study Groups:\n\n1. Browse available groups\n2. Check group description & members\n3. Review meeting schedule\n4. Click 'Join' to become a member\n5. Start collaborating!\n\nChoose groups aligned with your courses!",
+        },
+        "create": {
+          type: "bot",
+          text: "➕ Creating a Study Group:\n\n1. Click 'Create New Group'\n2. Name your group\n3. Choose associated course(s)\n4. Set meeting schedule\n5. Add initial members\n6. Invite others to join\n\nBe clear about group goals!",
+        },
+        "collaborate": {
+          type: "bot",
+          text: "🤝 Collaborating in Groups:\n\n• Share study materials\n• Discuss assignments together\n• Help each other with concepts\n• Schedule study sessions\n• Exchange notes & resources\n\nCollaboration improves learning!",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Joining study groups\n• Creating new groups\n• Collaborating effectively\n• Managing group meetings\n• Finding study partners\n\nHow can I help? 😊",
+      };
+    }
+
+    // Skills Analysis context
+    if (context === "skills") {
+      const responses = {
+        "dashboard": {
+          type: "bot",
+          text: "📊 Skills Analysis Dashboard:\n\n• **Overall Progress**: Track completion rate\n• **Consistency**: Measure study patterns\n• **Skills Development**: Monitor 4 key skills\n• **Behavior Analysis**: See your habits\n• **Progress Charts**: Visualize improvement\n\nCongruent tracking helps you improve!",
+        },
+        "skills": {
+          type: "bot",
+          text: "💡 Four Key Skills Tracked:\n\n1. **Time Management**: Organizing your schedule\n2. **Research Skills**: Finding & evaluating info\n3. **Technical Skills**: Subject-specific abilities\n4. **Communication**: Expressing ideas clearly\n\nFocus on weaknesses to improve overall!",
+        },
+        "improvement": {
+          type: "bot",
+          text: "📈 Improving Your Skills:\n\n1. Identify weak areas\n2. Set specific goals\n3. Practice consistently\n4. Get feedback\n5. Track progress over time\n\nSmall improvements compound over time!",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Understanding skill metrics\n• Interpreting analytics\n• Setting improvement goals\n• Tracking skill development\n• Getting suggestions\n\nWhat would you like to explore? 😊",
+      };
+    }
+
+    // Study Materials context
+    if (context === "study") {
+      const responses = {
+        "flashcards": {
+          type: "bot",
+          text: "🎴 Creating Flashcards:\n\n1. Click 'Create New' from flashcards\n2. Choose input method (text/file)\n3. Add your learning material\n4. AI generates flashcards automatically\n5. Review and customize as needed\n6. Start studying!\n\nFlashcards = Better retention!",
+        },
+        "study": {
+          type: "bot",
+          text: "📖 Using Flashcards:\n\n• Click to flip between questions & answers\n• Shuffle for random order\n• Track progress through deck\n• Export as PDF\n• Review before exams\n\nSpaced repetition improves memory!",
+        },
+        "organize": {
+          type: "bot",
+          text: "📚 Organizing Study Materials:\n\n1. Create materials by course\n2. Tag by topic/chapter\n3. Organize by difficulty\n4. Group related concepts\n5. Archive completed topics\n\nGood organization = Easy access!",
+        },
+      };
+
+      for (const [key, response] of Object.entries(responses)) {
+        if (message.includes(key)) return response;
+      }
+      return {
+        type: "bot",
+        text: "I can help you with:\n• Creating flashcards\n• Studying effectively\n• Organizing materials\n• Exporting resources\n• Managing study sets\n\nWhat do you need? 😊",
+      };
+    }
+
+    // General/fallback responses
+    const responses = {
+      "how to analyze": {
+        type: "bot",
+        text: "📊 To analyze assignments effectively:\n\n1. **Check Priority**: Look at the priority badge\n2. **Review Deadline**: When is it due?\n3. **Track Progress**: How much is complete?\n4. **Break It Down**: What are the subtasks?\n5. **Estimate Time**: How long will it take?\n\nWould you like more details on any of these?",
+      },
+      "priority": {
+        type: "bot",
+        text: "🎯 Understanding Priority:\n\n• **Critical (Red)**: Score ≥85, Do immediately!\n• **High (Orange)**: Score 65-84, Schedule soon\n• **Medium (Yellow)**: Score 45-64, Plan ahead\n• **Low (Green)**: Score <45, Flexible timing\n\nPriority is calculated from urgency, importance, and workload.",
+      },
+      "subtask": {
+        type: "bot",
+        text: "✅ About Subtasks:\n\nSubtasks help break down large assignments:\n• Each subtask can be marked complete\n• Shows estimated hours per subtask\n• Progress bar reflects completion\n• Click assignment to expand and manage\n\nSmaller tasks = better tracking!",
+      },
+      "deadline": {
+        type: "bot",
+        text: "📅 Deadline Management:\n\n• Red badge = Overdue (past deadline)\n• Blue badge = In Progress (upcoming)\n• Dates show month and day\n• Plan based on urgency!\n\nTip: Assign tasks with nearby deadlines higher priority.",
+      },
+      "progress": {
+        type: "bot",
+        text: "📈 Tracking Progress:\n\n• Progress bar shows % complete\n• Based on subtasks finished\n• Visual indicator of workload\n• Check regularly to stay motivated!\n\nComplete subtasks to increase progress and reduce stress.",
+      },
+      "tips": {
+        type: "bot",
+        text: "💡 Pro Tips:\n\n✓ Break large tasks into smaller subtasks\n✓ Always estimate time realistically\n✓ Check deadline dates regularly\n✓ Complete high-priority tasks first\n✓ Update progress as you work\n✓ Use the calendar for planning\n✓ Review workload distribution\n\nAnything specific you'd like help with?",
+      },
+    };
+
+    for (const [key, response] of Object.entries(responses)) {
+      if (message.includes(key)) {
+        return response;
+      }
+    }
+
+    return {
+      type: "bot",
+      text: "I'm here to help! Try asking about:\n• How to use this page\n• Tasks and assignments\n• Deadlines and priorities\n• Progress tracking\n• Tips and best practices\n\nWhat would you like to know? 😊",
+    };
+  };
+
+ main
   const handleSendMessage = async () => {
     if (!inputValue.trim()) return;
 
@@ -178,7 +415,7 @@ const AIAssignmentChatbot = () => {
       >
         <button
           onClick={() => { setIsOpen(true); }}
-          className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300 animate-pulse"
+          className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-300"
           title={`Open ${pageContext.title}`}
         >
           <Headphones className="w-8 h-8" />

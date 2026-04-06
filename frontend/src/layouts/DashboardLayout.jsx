@@ -9,7 +9,6 @@ import {
   X,
   Bell,
   BookOpen,
-  Flame,
   LogOut,
   User,
   TrendingUp,
@@ -17,7 +16,7 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
-  Zap,
+  Target,
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -52,21 +51,39 @@ const DashboardLayout = () => {
   };
 
   const navItems = [
-    { icon: <LayoutDashboard size={20} />, label: "Overview",           path: "/dashboard"       },
-    { icon: <Zap size={20} />,             label: "What To Do",         path: "/what-to-do"      },
-    { icon: <BookOpen size={20} />,        label: "My Assignments",     path: "/assignments"     },
-    { icon: <Calendar size={20} />,        label: "Calendar",           path: "/calendar"        },
-    { icon: <Flame size={20} />,           label: "Priority & Tracking",path: "/priority"        },
-    { icon: <Users size={20} />,           label: "Study Groups",       path: "/groups"          },
-    { icon: <TrendingUp size={20} />,      label: "Skills Analysis",    path: "/skills-analysis" },
-    { icon: <BrainCircuit size={20} />,    label: "Flashcards",         path: "/study-materials" },
+    {
+      icon: <LayoutDashboard size={20} />,
+      label: "Overview",
+      path: "/dashboard",
+    },
+    {
+      icon: <BookOpen size={20} />,
+      label: "My Assignments",
+      path: "/assignments",
+    },
+    {
+      icon: <Target size={20} />,
+      label: "Smart Priority",
+      path: "/smart-priority",
+    },
+    { icon: <Calendar size={20} />, label: "Calendar", path: "/calendar" },
+    { icon: <Users size={20} />, label: "Study Groups", path: "/groups" },
+    {
+      icon: <TrendingUp size={20} />,
+      label: "Skills Analysis",
+      path: "/skills-analysis",
+    },
+    {
+      icon: <BrainCircuit size={20} />,
+      label: "Flashcards",
+      path: "/study-materials",
+    },
   ];
 
   const currentNav = navItems.find((i) => i.path === location.pathname);
 
   return (
     <div className="flex h-screen bg-[#f8fafc] overflow-hidden font-sans">
-
       {/* ── MOBILE OVERLAY ─────────────────────────────────── */}
       {isMobileMenuOpen && (
         <div
@@ -93,12 +110,16 @@ const DashboardLayout = () => {
             className={`text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight group overflow-hidden
               ${isSidebarCollapsed ? "md:hidden" : ""}`}
           >
-            <div className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-500
+            <div
+              className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-500
                             flex items-center justify-center text-white shadow-lg shadow-blue-500/20
-                            group-hover:scale-105 transition-transform duration-300">
+                            group-hover:scale-105 transition-transform duration-300"
+            >
               <BookOpen className="w-5 h-5" />
             </div>
-            <span className="whitespace-nowrap">Uni<span className="text-blue-600">Task</span></span>
+            <span className="whitespace-nowrap">
+              Uni<span className="text-blue-600">Task</span>
+            </span>
           </Link>
 
           {/* Collapsed: just the logo icon */}
@@ -113,8 +134,6 @@ const DashboardLayout = () => {
             </Link>
           )}
 
-
-
           {/* Mobile close button */}
           <button
             onClick={() => setIsMobileMenuOpen(false)}
@@ -126,8 +145,12 @@ const DashboardLayout = () => {
 
         {/* NAV */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-hide">
-          <div className={`flex items-center mb-4 transition-all duration-300 ${isSidebarCollapsed ? 'justify-center' : 'justify-between px-2'}`}>
-            <p className={`text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap overflow-hidden transition-all duration-200 ${isSidebarCollapsed ? 'md:w-0 md:opacity-0 hidden md:block' : 'opacity-100'}`}>
+          <div
+            className={`flex items-center mb-4 transition-all duration-300 ${isSidebarCollapsed ? "justify-center" : "justify-between px-2"}`}
+          >
+            <p
+              className={`text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap overflow-hidden transition-all duration-200 ${isSidebarCollapsed ? "md:w-0 md:opacity-0 hidden md:block" : "opacity-100"}`}
+            >
               Main Menu
             </p>
             <button
@@ -135,9 +158,17 @@ const DashboardLayout = () => {
               title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               className="hidden md:flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200/50 shadow-sm text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 hover:shadow-md transition-all duration-300 group"
             >
-              {isSidebarCollapsed
-                ? <PanelLeftOpen size={16} className="group-hover:scale-110 transition-transform" />
-                : <PanelLeftClose size={16} className="group-hover:scale-110 transition-transform" />}
+              {isSidebarCollapsed ? (
+                <PanelLeftOpen
+                  size={16}
+                  className="group-hover:scale-110 transition-transform"
+                />
+              ) : (
+                <PanelLeftClose
+                  size={16}
+                  className="group-hover:scale-110 transition-transform"
+                />
+              )}
             </button>
           </div>
 
@@ -151,9 +182,10 @@ const DashboardLayout = () => {
                   className={`
                     relative flex items-center gap-3.5 px-3 py-3 rounded-xl transition-all duration-200
                     font-medium text-[15px] overflow-hidden
-                    ${isActive
-                      ? "bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50"
-                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    ${
+                      isActive
+                        ? "bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50"
+                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                     }
                     ${isSidebarCollapsed ? "md:justify-center md:px-0" : ""}
                   `}
@@ -164,34 +196,43 @@ const DashboardLayout = () => {
                   )}
 
                   {/* Icon */}
-                  <div className={`
+                  <div
+                    className={`
                     flex items-center justify-center shrink-0 transition-all duration-200
                     ${isActive ? "text-blue-600 scale-110" : "text-slate-400 group-hover:text-blue-500 group-hover:scale-110"}
                     ${isSidebarCollapsed ? "md:mx-auto" : ""}
-                  `}>
+                  `}
+                  >
                     {item.icon}
                   </div>
 
                   {/* Label — hidden in collapsed mode on desktop */}
-                  <span className={`whitespace-nowrap transition-all duration-200
+                  <span
+                    className={`whitespace-nowrap transition-all duration-200
                     ${isSidebarCollapsed ? "md:hidden" : ""}
-                  `}>
+                  `}
+                  >
                     {item.label}
                   </span>
 
                   {/* Chevron */}
                   {isActive && !isSidebarCollapsed && (
-                    <ChevronRight size={16} className="ml-auto text-blue-600/50" />
+                    <ChevronRight
+                      size={16}
+                      className="ml-auto text-blue-600/50"
+                    />
                   )}
                 </Link>
 
                 {/* Tooltip — only in collapsed desktop mode */}
                 {isSidebarCollapsed && (
-                  <span className="hidden md:group-hover/tip:flex absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2
+                  <span
+                    className="hidden md:group-hover/tip:flex absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2
                                    items-center whitespace-nowrap bg-slate-800 text-white text-xs font-medium
                                    px-3 py-1.5 rounded-lg shadow-xl pointer-events-none z-[60]
                                    before:content-[''] before:absolute before:-left-1 before:top-1/2 before:-translate-y-1/2
-                                   before:border-4 before:border-transparent before:border-r-slate-800">
+                                   before:border-4 before:border-transparent before:border-r-slate-800"
+                  >
                     {item.label}
                   </span>
                 )}
@@ -201,19 +242,29 @@ const DashboardLayout = () => {
         </nav>
 
         {/* BOTTOM USER CARD */}
-        <div className={`p-3 border-t border-slate-100/80 mt-auto bg-slate-50/30 shrink-0
-                         transition-all duration-300`}>
-          <div className={`bg-white rounded-2xl p-3 flex items-center gap-3 border border-slate-200/60
+        <div
+          className={`p-3 border-t border-slate-100/80 mt-auto bg-slate-50/30 shrink-0
+                         transition-all duration-300`}
+        >
+          <div
+            className={`bg-white rounded-2xl p-3 flex items-center gap-3 border border-slate-200/60
                            shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden
-                           ${isSidebarCollapsed ? "md:justify-center md:px-1" : ""}`}>
-            <div className="h-9 w-9 bg-gradient-to-br from-blue-100 to-blue-50 rounded-xl flex items-center
-                            justify-center text-blue-700 font-bold border border-blue-200 shadow-inner shrink-0">
+                           ${isSidebarCollapsed ? "md:justify-center md:px-1" : ""}`}
+          >
+            <div
+              className="h-9 w-9 bg-gradient-to-br from-blue-100 to-blue-50 rounded-xl flex items-center
+                            justify-center text-blue-700 font-bold border border-blue-200 shadow-inner shrink-0"
+            >
               {user?.name?.charAt(0).toUpperCase() || "U"}
             </div>
             {!isSidebarCollapsed && (
               <div className="overflow-hidden flex-1">
-                <p className="text-sm font-semibold text-slate-800 truncate">{user?.name || "User"}</p>
-                <p className="text-xs text-slate-500 truncate">{user?.email || "user@example.com"}</p>
+                <p className="text-sm font-semibold text-slate-800 truncate">
+                  {user?.name || "User"}
+                </p>
+                <p className="text-xs text-slate-500 truncate">
+                  {user?.email || "user@example.com"}
+                </p>
               </div>
             )}
           </div>
@@ -222,13 +273,14 @@ const DashboardLayout = () => {
 
       {/* ── MAIN CONTENT ───────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 transition-all duration-300">
-
         {/* HEADER */}
-        <header className={`
-          h-16 bg-white/70 backdrop-blur-xl border-slate-200/60
+        <header
+          className={`
+          h-20 bg-white/70 backdrop-blur-xl border-slate-200/60
           flex justify-between items-center px-4 md:px-6 z-30 transition-all duration-300
           border-b ${scrolled ? "shadow-sm border-slate-200 bg-white/90" : "border-transparent"}
-        `}>
+        `}
+        >
           <div className="flex items-center gap-4">
             {/* Mobile hamburger */}
             <button
@@ -236,7 +288,10 @@ const DashboardLayout = () => {
               className="md:hidden p-2.5 text-slate-500 bg-white border border-slate-200/60
                          hover:bg-blue-50 hover:border-blue-200 hover:text-blue-600 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 group"
             >
-              <Menu size={20} className="group-hover:scale-110 transition-transform" />
+              <Menu
+                size={20}
+                className="group-hover:scale-110 transition-transform"
+              />
             </button>
 
             <div className="flex flex-col">
@@ -258,36 +313,52 @@ const DashboardLayout = () => {
                 className="flex items-center gap-2 hover:bg-slate-50 p-1 rounded-2xl transition-all
                            border border-transparent hover:border-slate-200"
               >
-                <div className="h-10 w-10 bg-gradient-to-br from-blue-600 to-blue-500 rounded-xl flex
+                <div
+                  className="h-10 w-10 bg-gradient-to-br from-blue-600 to-blue-500 rounded-xl flex
                                 items-center justify-center text-white font-bold shadow-md shadow-blue-500/20
-                                hover:shadow-lg transition-shadow">
+                                hover:shadow-lg transition-shadow"
+                >
                   {user?.name?.charAt(0).toUpperCase() || "U"}
                 </div>
               </button>
 
               {isProfileOpen && (
-                <div className="absolute right-0 top-[calc(100%+0.5rem)] w-60 bg-white border border-slate-200/80
-                                rounded-2xl shadow-xl shadow-slate-200/50 overflow-hidden z-50">
+                <div
+                  className="absolute right-0 top-[calc(100%+0.5rem)] w-60 bg-white border border-slate-200/80
+                                rounded-2xl shadow-xl shadow-slate-200/50 overflow-hidden z-50"
+                >
                   <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
-                    <div className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center
-                                    text-blue-700 font-bold border border-blue-200">
+                    <div
+                      className="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center
+                                    text-blue-700 font-bold border border-blue-200"
+                    >
                       {user?.name?.charAt(0).toUpperCase() || "U"}
                     </div>
                     <div className="overflow-hidden">
-                      <p className="text-sm font-semibold text-slate-800 truncate">{user?.name || "User"}</p>
-                      <p className="text-xs text-slate-500 truncate">{user?.email || "user@example.com"}</p>
+                      <p className="text-sm font-semibold text-slate-800 truncate">
+                        {user?.name || "User"}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {user?.email || "user@example.com"}
+                      </p>
                     </div>
                   </div>
                   <div className="p-2">
                     <button
-                      onClick={() => { setIsProfileOpen(false); navigate("/profile"); }}
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate("/profile");
+                      }}
                       className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-slate-600 font-medium
                                  rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-colors"
                     >
                       <User size={16} /> My Profile
                     </button>
                     <button
-                      onClick={() => { setIsProfileOpen(false); navigate("/dashboard"); }}
+                      onClick={() => {
+                        setIsProfileOpen(false);
+                        navigate("/dashboard");
+                      }}
                       className="flex w-full items-center gap-3 px-3 py-2.5 text-sm text-slate-600 font-medium
                                  rounded-xl hover:bg-blue-50 hover:text-blue-700 transition-colors"
                     >
@@ -311,16 +382,16 @@ const DashboardLayout = () => {
         {/* PAGE CONTENT */}
         <main
           id="main-scroll-area"
-          className="flex-1 overflow-y-auto p-1"
+          className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8"
           onScroll={(e) => setScrolled(e.target.scrollTop > 10)}
         >
-          <div className="mx-auto h-full">
+          <div className="mx-auto h-full w-full">
             <Outlet />
           </div>
         </main>
 
-        {/* Global Chatbot */}
-        <AIAssignmentChatbot />
+        {/* Global Chatbot - Only show on Calendar page */}
+        {location.pathname === "/calendar" && <AIAssignmentChatbot />}
       </div>
     </div>
   );

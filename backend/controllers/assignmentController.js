@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 import fs from "fs";
 import Assignment from "../models/Assignment.js";
 import Subtask from "../models/Subtask.js";
-import CalendarTask from "../models/CalendarTask.js";
 import { generateBreakdown } from "../services/groqService.js";
 import { extractTextHybrid } from "../utils/extractTextHybrid.js";
 
@@ -186,55 +185,27 @@ export const getAssignments = async (req, res) => {
       { $sort: { createdAt: -1 } },
     ]);
 
-    // Fetch relevant calendar tasks (Deadlines, Exams, Labs)
-    const calendarTasks = await CalendarTask.find({ 
-      userId, 
-      type: { $in: ["deadline", "exam", "lab"] },
-      status: { $ne: "Done" } 
-    }).lean();
-
-    const mappedCalendarTasks = calendarTasks.map(t => ({
-      _id: t._id,
-      title: t.title,
-      course: t.subjectModule || "General Study",
-      deadline: t.date,
-      status: t.status === "Pending" ? "Active" : t.status,
-      createdAt: t.createdAt || new Date(),
-      subtaskCount: 1, // Treat as one main task
-      completed: t.status === "Done" ? 1 : 0,
-      isCalendarTask: true // Flag for frontend distinction if needed
-    }));
-
-    const combinedList = [...assignments, ...mappedCalendarTasks];
-
     // Update statuses dynamically based on rules
     const now = new Date();
     const bulkOps = [];
 
-    const updatedAssignments = combinedList.map((a) => {
-      // Logic for regular assignments (those with a subtaskCount)
-      if (!a.isCalendarTask) {
-        let isCompleted = a.subtaskCount > 0 && a.completed === a.subtaskCount;
-        let isPassed = a.deadline && new Date(a.deadline) < now;
+    const updatedAssignments = assignments.map((a) => {
+      let isCompleted = a.subtaskCount > 0 && a.completed === a.subtaskCount;
+      let isPassed = a.deadline && new Date(a.deadline) < now;
 
-        let newStatus = "Active";
-        if (isCompleted && !isPassed) newStatus = "Completed";
-        else if (isCompleted && isPassed) newStatus = "Archived";
-        else if (!isCompleted && isPassed) newStatus = "Overdue";
+      let newStatus = "Active";
+      if (isCompleted && !isPassed) newStatus = "Completed";
+      else if (isCompleted && isPassed) newStatus = "Archived";
+      else if (!isCompleted && isPassed) newStatus = "Overdue";
 
-        if (a.status !== newStatus) {
-          a.status = newStatus;
-          bulkOps.push({
-            updateOne: {
-              filter: { _id: a._id },
-              update: { $set: { status: newStatus } },
-            },
-          });
-        }
-      } else {
-        // Simple logic for calendar tasks
-        let isPassed = a.deadline && new Date(a.deadline) < now;
-        if (isPassed && a.status === "Active") a.status = "Overdue";
+      if (a.status !== newStatus) {
+        a.status = newStatus;
+        bulkOps.push({
+          updateOne: {
+            filter: { _id: a._id },
+            update: { $set: { status: newStatus } },
+          },
+        });
       }
       return a;
     });
