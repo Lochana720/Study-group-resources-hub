@@ -56,6 +56,11 @@ const subtaskSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    status: {
+      type: String,
+      enum: ["Pending", "In Progress", "Completed"],
+      default: "Pending",
+    },
   },
   { timestamps: true },
 );

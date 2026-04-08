@@ -198,6 +198,44 @@ export const deleteAssignment = async (req, res) => {
 };
 
 /**
+ * PATCH /api/priority/subtask/:id
+ * Update subtask status
+ */
+export const updateSubtaskStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, completed } = req.body;
+
+    const subtask = await Subtask.findById(id);
+
+    if (!subtask) {
+      return res.status(404).json({ message: "Subtask not found" });
+    }
+
+    // Update fields if provided
+    if (status !== undefined) subtask.status = status;
+    if (completed !== undefined) subtask.completed = completed;
+
+    // Sync logic
+    if (subtask.status === "Completed") {
+      subtask.completed = true;
+    } else if (subtask.completed) {
+      subtask.status = "Completed";
+    } else if (!subtask.completed && subtask.status === "Completed") {
+      // If marked as not completed but status was "Completed", revert to "Pending"
+      subtask.status = "Pending";
+    }
+
+    await subtask.save();
+
+    res.json(subtask);
+  } catch (error) {
+    console.error("Update subtask status error:", error);
+    res.status(500).json({ message: "Failed to update subtask status" });
+  }
+};
+
+/**
  * GET /api/assignments/priority/sorted
  * Get all user assignments sorted by priority
  */
