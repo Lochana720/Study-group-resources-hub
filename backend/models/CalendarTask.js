@@ -59,6 +59,10 @@ const calendarTaskSchema = new mongoose.Schema(
       type: Number,
       min: [0, "Estimated hours cannot be negative"],
     },
+    reminderSent: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
