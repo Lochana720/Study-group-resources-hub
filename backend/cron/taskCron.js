@@ -4,6 +4,9 @@ import Notification from '../models/Notification.js';
 import sgMail from '@sendgrid/mail';
 import Group from '../models/Group.js';
 import User from '../models/User.js';
+import Assignment from '../models/Assignment.js';
+import CalendarTask from '../models/CalendarTask.js';
+import { prioritizeSortAssignments } from '../services/priorityService.js';
 
 // Setup SendGrid if API key exists
 if (process.env.SENDGRID_API_KEY) {
@@ -56,6 +59,122 @@ export const initTaskCronJobs = () => {
 
         task.reminderSent = true;
         await task.save();
+      }
+
+      // --- 1b. INDIVIDUAL ASSIGNMENT REMINDERS ---
+      const upcomingAssignments = await Assignment.find({
+        status: { $ne: 'Completed' },
+        deadline: { $gte: now, $lte: next24h },
+        reminderSent: false,
+        userId: { $exists: true }
+      }).populate('userId');
+
+      for (const assignment of upcomingAssignments) {
+        if (!assignment.userId) continue;
+
+        await Notification.create({
+          userId: assignment.userId._id,
+          title: 'Assignment Due Soon',
+          message: `Your assignment "${assignment.title}" is due in less than 24 hours.`,
+          type: 'Task'
+        });
+
+        if (process.env.SENDGRID_API_KEY && assignment.userId.email) {
+          const msg = {
+            to: assignment.userId.email,
+            from: process.env.EMAIL_FROM || 'noreply@unitask.com',
+            subject: `Assignment Reminder: ${assignment.title}`,
+            text: `Hi ${assignment.userId.name},\nYour assignment "${assignment.title}" for ${assignment.course} is due by ${new Date(assignment.deadline).toLocaleString()}.\n\nStay focused!`,
+          };
+          try {
+            await sgMail.send(msg);
+          } catch(e) {
+            console.error('Failed to send assignment email:', e.message);
+          }
+        }
+
+        assignment.reminderSent = true;
+        await assignment.save();
+      }
+
+      // --- 1c. CALENDAR TASK REMINDERS ---
+      const upcomingCalendarTasks = await CalendarTask.find({
+        status: { $ne: 'Done' },
+        date: { $gte: now, $lte: next24h },
+        reminderSent: false,
+        userId: { $exists: true }
+      }).populate('userId');
+
+      for (const cTask of upcomingCalendarTasks) {
+        if (!cTask.userId) continue;
+
+        await Notification.create({
+          userId: cTask.userId._id,
+          title: `${cTask.type.toUpperCase()} Reminder`,
+          message: `You have a ${cTask.type} "${cTask.title}" starting at ${cTask.startTime} today.`,
+          type: 'Task'
+        });
+
+        if (process.env.SENDGRID_API_KEY && cTask.userId.email) {
+          const msg = {
+            to: cTask.userId.email,
+            from: process.env.EMAIL_FROM || 'noreply@unitask.com',
+            subject: `Event Reminder: ${cTask.title}`,
+            text: `Hi ${cTask.userId.name},\nThis is a reminder for your ${cTask.type}: "${cTask.title}" scheduled for ${new Date(cTask.date).toLocaleDateString()} at ${cTask.startTime}.\n\nLocation/Module: ${cTask.subjectModule || 'Not specified'}`,
+          };
+          try {
+            await sgMail.send(msg);
+          } catch(e) {
+            console.error('Failed to send calendar task email:', e.message);
+          }
+        }
+
+        cTask.reminderSent = true;
+        await cTask.save();
+      }
+
+      // --- 1d. CRITICAL PRIORITY ALERTS (New) ---
+      // For tasks that are 'Critical' according to the priority algorithm, even if not due in 24h
+      // We check weekly for these or daily. Let's do daily (every hour but only send once).
+      const allActiveAssignments = await Assignment.find({
+        status: 'Active',
+        reminderSent: false // Reuse flag or add a new one? Let's use a dynamic check maybe.
+      }).populate('userId').lean();
+
+      if (allActiveAssignments.length > 0) {
+        // Group by user to run the priority algorithm per user
+        const userGroups = allActiveAssignments.reduce((acc, current) => {
+          const uid = current.userId?._id?.toString();
+          if (uid) {
+            if (!acc[uid]) acc[uid] = [];
+            acc[uid].push(current);
+          }
+          return acc;
+        }, {});
+
+        for (const uid in userGroups) {
+          const prioritized = prioritizeSortAssignments(userGroups[uid]);
+          const criticalTasks = prioritized.filter(t => t.priorityBand === 'Critical');
+
+          for (const task of criticalTasks) {
+            // Only send if due within 7 days and not already reminded
+            const daysToDeadline = (new Date(task.deadline) - now) / (1000 * 60 * 60 * 24);
+            if (daysToDeadline <= 7) {
+              await Notification.create({
+                userId: uid,
+                title: 'Critical Priority Alert',
+                message: `Task "${task.title}" is marked as CRITICAL priority. You should start working on it immediately.`,
+                type: 'Task'
+              });
+              
+              const originalTask = await Assignment.findById(task._id);
+              if (originalTask) {
+                originalTask.reminderSent = true;
+                await originalTask.save();
+              }
+            }
+          }
+        }
       }
 
       // --- 2. RECURRENCES ---
