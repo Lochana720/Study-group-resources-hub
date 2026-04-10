@@ -8,12 +8,29 @@ const NotificationBell = () => {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
+    const prevCountRef = useRef(0);
     const dropdownRef = useRef(null);
 
     const fetchUnreadCount = async () => {
         try {
             const { data } = await api.get('/notifications/unread-count');
-            setUnreadCount(data.count);
+            const newCount = data.count;
+            
+            // If new notifications arrived, show a toast
+            if (newCount > prevCountRef.current) {
+                // Fetch latest to show in toast
+                const { data: latestData } = await api.get('/notifications?limit=1');
+                if (latestData.data && latestData.data.length > 0) {
+                    const latest = latestData.data[0];
+                    toast.success(latest.message, {
+                        icon: '🔔',
+                        duration: 5000,
+                    });
+                }
+            }
+            
+            setUnreadCount(newCount);
+            prevCountRef.current = newCount;
         } catch (error) {
             console.error('Error fetching unread count:', error);
         }
@@ -23,6 +40,12 @@ const NotificationBell = () => {
         try {
             const { data } = await api.get('/notifications');
             setNotifications(data.data);
+            // Sync current count just in case
+            if (data.data) {
+                const unread = data.data.filter(n => !n.isRead).length;
+                prevCountRef.current = unread;
+                setUnreadCount(unread);
+            }
         } catch (error) {
             console.error('Error fetching notifications:', error);
         }
