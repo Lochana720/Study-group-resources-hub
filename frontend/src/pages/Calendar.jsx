@@ -26,6 +26,7 @@ import assignmentApi from "../api/assignmentApi";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import Toast from "../components/ui/Toast";
+import CalendarAnalytics from "../components/CalendarAnalytics";
 
 const taskTypes = ["deadline", "lab", "meeting", "exam"];
 
@@ -748,7 +749,7 @@ const Calendar = () => {
               </select>
               
               <div className="flex bg-slate-200/60 p-1 rounded-xl shadow-inner min-w-[200px] justify-between">
-                {["month", "week", "day"].map((v) => (
+                {["month", "week", "day", "analytics"].map((v) => (
                   <button 
                     key={v} 
                     onClick={() => setView(v)} 
@@ -765,7 +766,7 @@ const Calendar = () => {
             </div>
           </div>
         </div>
-        {view !== "day" && (
+        {view !== "day" && view !== "analytics" && (
           <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (<div key={day} className="py-0.5 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">{day}</div>))}
           </div>
@@ -774,6 +775,7 @@ const Calendar = () => {
           {view === "month" && <div className="grid grid-cols-7 h-full" style={{ gridAutoRows: '1fr' }}>{renderCalendarDays()}</div>}
           {view === "week" && renderWeekView()}
           {view === "day" && renderDayView()}
+          {view === "analytics" && <CalendarAnalytics tasks={tasks} />}
         </div>
       </div>
       <div className="w-full lg:w-80 bg-white/60 backdrop-blur-2xl rounded-2xl shadow-2xl shadow-indigo-100/40 border border-white/20 transition-all duration-500 border-l-0 lg:border-l border-indigo-50/50 grid grid-rows-[auto_1fr_auto]">
