@@ -52,6 +52,10 @@ const assignmentSchema = new mongoose.Schema(
       max: 24,
       default: null,
     },
+    reminderSent: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true },
 );

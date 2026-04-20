@@ -17,6 +17,7 @@ export default function Assignments() {
   const [workHoursPerDay, setWorkHoursPerDay] = useState(4);
 
   const [pdfFile, setPdfFile] = useState(null);
+  const [manualDeadline, setManualDeadline] = useState("");
   const [aiData, setAiData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -47,13 +48,17 @@ export default function Assignments() {
         const res = await api.post("/assignments/upload-pdf", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
-        setAiData(res.data);
+        const data = res.data;
+        if (manualDeadline) data.deadline = manualDeadline;
+        setAiData(data);
       } else if (description.trim()) {
         const res = await api.post("/assignments/ai-breakdown", {
           description,
           workHoursPerDay,
         });
-        setAiData(res.data);
+        const data = res.data;
+        if (manualDeadline) data.deadline = manualDeadline;
+        setAiData(data);
       } else {
         setError("Please enter instructions or upload a PDF.");
       }
@@ -70,6 +75,10 @@ export default function Assignments() {
   };
 
   const saveAssignment = async () => {
+    // If a manual deadline was set, ensure aiData has it
+    if (manualDeadline && aiData && !aiData.deadline) {
+      aiData.deadline = manualDeadline;
+    }
     if (!aiData.deadline) {
       setError("Deadline is required to save the assignment.");
       return;
@@ -92,6 +101,7 @@ export default function Assignments() {
       await fetchAssignments();
       setOpen(false);
       setAiData(null);
+      setManualDeadline("");
       setDescription("");
       setPdfFile(null);
       setError("");
@@ -394,6 +404,7 @@ export default function Assignments() {
               <button
                 onClick={() => {
                   setOpen(false);
+                  setManualDeadline("");
                   setError("");
                 }}
                 className="text-slate-400 hover:text-slate-600 transition-colors"
@@ -504,6 +515,26 @@ export default function Assignments() {
                       </label>
                     </div>
                   )}
+                </div>
+
+                {/* ── Deadline picker (NEW) ── */}
+                <div className="mx-4 mb-2 mt-4 bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-blue-500" />
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-tight">
+                      Assignment Deadline
+                    </span>
+                  </div>
+                  <input
+                    type="date"
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer"
+                    value={manualDeadline}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setManualDeadline(val);
+                      if (aiData) setAiData({ ...aiData, deadline: val });
+                    }}
+                  />
                 </div>
 
                 {/* ── Work Hours Divider + Picker ── */}
@@ -654,9 +685,11 @@ export default function Assignments() {
                             : "text-slate-800"
                         }`}
                         value={aiData.deadline || ""}
-                        onChange={(e) =>
-                          setAiData({ ...aiData, deadline: e.target.value })
-                        }
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setManualDeadline(val);
+                          setAiData({ ...aiData, deadline: val });
+                        }}
                       />
                     </div>
                   </div>

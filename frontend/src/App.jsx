@@ -54,6 +54,8 @@ function App() {
         <Route element={user ? <DashboardLayout /> : <Navigate to="/login" />}>
           <Route path="/dashboard" element={<DashboardOverview />} />
           <Route path="/assignments" element={<Assignments />} />
+          <Route path="/assignments/:id" element={<AssignmentDetails />} />
+          <Route path="/assignments/edit/:id" element={<EditAssignment />} />
 
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/smart-priority" element={<PriorityDashboard />} />
@@ -67,15 +69,6 @@ function App() {
           <Route path="/study-materials/:id" element={<FlashcardView />} />
           <Route path="/profile" element={<Profile />} />
         </Route>
-
-        <Route
-          path="/assignments/:id"
-          element={user ? <AssignmentDetails /> : <Navigate to="/login" />}
-        />
-        <Route
-          path="/assignments/edit/:id"
-          element={user ? <EditAssignment /> : <Navigate to="/login" />}
-        />
 
         {/* Guest Join Flow */}
         <Route path="/join/:code" element={<JoinGroup />} />

@@ -266,3 +266,17 @@ export const getSkillsAnalysisReportTemplate = (name, analysis) => {
   `;
   return baseTemplate("Your Monthly Skills Analysis Report", content);
 };
+
+export const getMentionEmailTemplate = (name, mentionerName, taskTitle, groupName, groupLink) => {
+  const content = `
+    <h2>You were mentioned in a task</h2>
+    <p>Hi ${name},</p>
+    <p><strong>${mentionerName}</strong> mentioned you in a comment on the task <strong>"${taskTitle}"</strong> within the group <strong>"${groupName}"</strong>.</p>
+    <div class="button-container">
+      <a href="http://localhost:5173${groupLink}" class="button">View Task</a>
+    </div>
+    <p>Staying engaged with your group helps ensure projects stay on track!</p>
+  `;
+  return baseTemplate("New Mention in UniTask", content);
+};
+

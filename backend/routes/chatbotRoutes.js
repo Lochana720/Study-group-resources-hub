@@ -8,10 +8,18 @@ import {
   getGuidance,
   getTopics,
   saveChatMessage,
+  getAIMessage,
 } from "../controllers/chatbotController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+/**
+ * POST /api/chatbot/ai-message
+ * Get AI-powered response using Groq LLM
+ * Protected route - requires authentication
+ */
+router.post("/ai-message", protect, getAIMessage);
 
 /**
  * GET /api/chatbot/guidance

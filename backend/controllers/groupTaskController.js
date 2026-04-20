@@ -2,6 +2,9 @@ import GroupTask from '../models/GroupTask.js';
 import Group from '../models/Group.js';
 import Contribution from '../models/Contribution.js';
 import Notification from '../models/Notification.js';
+import User from '../models/User.js';
+import { sendEmail } from '../utils/emailService.js';
+import { getMentionEmailTemplate } from '../utils/emailTemplates.js';
 
 // @desc    Create a new group task (Admin only)
 // @route   POST /api/groups/:id/tasks
@@ -233,6 +236,26 @@ export const addComment = async (req, res) => {
         groupId: group._id
       }));
       await Notification.insertMany(notifications);
+
+      // 📧 Send Emails
+      const mentionedUsers = await User.find({ _id: { $in: mentions } });
+      for (const u of mentionedUsers) {
+        if (u.email) {
+          const emailHtml = getMentionEmailTemplate(
+            u.name, 
+            req.user.name, 
+            task.title, 
+            group.name, 
+            `/groups/${group._id}`
+          );
+          await sendEmail({
+            to: u.email,
+            subject: `You were mentioned in UniTask: ${task.title}`,
+            html: emailHtml,
+            text: `${req.user.name} mentioned you in task: ${task.title} in group ${group.name}`
+          });
+        }
+      }
     }
 
     await task.populate('comments.author', 'name');
