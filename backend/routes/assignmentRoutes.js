@@ -9,6 +9,7 @@ import {
   getAssignmentById,
   deleteAssignment,
   updateAssignment,
+  getAssignmentStats,
 } from "../controllers/assignmentController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -33,6 +34,7 @@ const upload = multer({ storage: storage });
 router.post("/ai-breakdown", protect, aiBreakdown);
 router.post("/upload-pdf", protect, upload.single("file"), uploadAndAnalyzePdf);
 router.post("/save", protect, saveAssignment);
+router.get("/analytics/summary", protect, getAssignmentStats);
 router.get("/", protect, getAssignments);
 router.get("/:id", protect, getAssignmentById);
 router.put("/:id", protect, updateAssignment);
