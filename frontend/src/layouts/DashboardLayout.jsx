@@ -17,6 +17,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Target,
+  BarChart2,
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -77,6 +78,11 @@ const DashboardLayout = () => {
       icon: <BrainCircuit size={20} />,
       label: "Flashcards",
       path: "/study-materials",
+    },
+    {
+      icon: <BarChart2 size={20} />,
+      label: "Task Analytics",
+      path: "/analytics",
     },
   ];
 
