@@ -219,6 +219,19 @@ const Dashboard = () => {
                       Overdue
                     </div>
                   </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate("/analytics");
+                    }}
+                    className="mt-4 text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center justify-center gap-1 uppercase tracking-wider group"
+                  >
+                    View Detailed Analytics
+                    <ArrowRight
+                      size={12}
+                      className="group-hover:translate-x-1 transition-transform"
+                    />
+                  </button>
                 </div>
 
                 {/* Top priorities */}
