@@ -16,7 +16,6 @@ import Calendar from "./pages/Calendar";
 import Groups from "./pages/Groups";
 import GroupDetail from "./pages/GroupDetail";
 import JoinGroup from "./pages/JoinGroup";
-import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
 import Profile from "./pages/Profile";
 import PriorityDashboard from "./pages/SmartPriority";
 import Analytics from "./pages/Analytics";
@@ -63,10 +62,6 @@ function App() {
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/groups/:id" element={<GroupDetail />} />
-          <Route
-            path="/skills-analysis"
-            element={<SkillsAnalysisDashboard />}
-          />
           <Route path="/study-materials" element={<StudyMaterialsList />} />
           <Route path="/study-materials/:id" element={<FlashcardView />} />
           <Route path="/profile" element={<Profile />} />

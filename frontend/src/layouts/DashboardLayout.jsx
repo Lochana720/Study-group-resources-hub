@@ -11,7 +11,6 @@ import {
   BookOpen,
   LogOut,
   User,
-  TrendingUp,
   BrainCircuit,
   ChevronRight,
   PanelLeftClose,
@@ -70,19 +69,14 @@ const DashboardLayout = () => {
     { icon: <Calendar size={20} />, label: "Calendar", path: "/calendar" },
     { icon: <Users size={20} />, label: "Study Groups", path: "/groups" },
     {
-      icon: <TrendingUp size={20} />,
-      label: "Skills Analysis",
-      path: "/skills-analysis",
+      icon: <BarChart2 size={20} />,
+      label: "Analytics",
+      path: "/analytics",
     },
     {
       icon: <BrainCircuit size={20} />,
       label: "Flashcards",
       path: "/study-materials",
-    },
-    {
-      icon: <BarChart2 size={20} />,
-      label: "Task Analytics",
-      path: "/analytics",
     },
   ];
 
