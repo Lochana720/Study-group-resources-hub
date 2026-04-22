@@ -40,6 +40,7 @@ import {
   getSkillsBreakdown,
 } from "../modules/skills-analysis/skillsAnalysisService";
 import { downloadSkillsAnalysisPDF } from "../modules/skills-analysis/utils/skillsAnalysisPdfExport";
+import { downloadTaskAnalyticsPDF } from "../modules/task-analytics/utils/taskAnalyticsPdfExport";
 
 ChartJS.register(
   ArcElement,
@@ -186,6 +187,17 @@ const TaskAnalyticsTab = () => {
 
   return (
     <div className="space-y-8">
+      {/* Action bar */}
+      <div className="flex justify-end gap-3">
+        <button
+          onClick={() => downloadTaskAnalyticsPDF(stats)}
+          className="px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
+        >
+          <Download className="w-4 h-4" />
+          Generate PDF
+        </button>
+      </div>
+
       {/* QUICK STATS */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
