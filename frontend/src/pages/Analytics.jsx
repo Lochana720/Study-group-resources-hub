@@ -25,6 +25,10 @@ import {
   AlertCircle,
   RefreshCw,
   Download,
+  Zap,
+  Target,
+  Award,
+  ArrowRight,
 } from "lucide-react";
 
 import CircularProgress from "../components/SkillsAnalysis/CircularProgress";
@@ -185,17 +189,42 @@ const TaskAnalyticsTab = () => {
       ? Math.round((stats.completionRate.completed / stats.totalTasks) * 100)
       : 0;
 
+  const sortedCourses = Object.entries(stats.courseBreakdown)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5);
+
   return (
-    <div className="space-y-8">
-      {/* Action bar */}
-      <div className="flex justify-end gap-3">
-        <button
-          onClick={() => downloadTaskAnalyticsPDF(stats)}
-          className="px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
-        >
-          <Download className="w-4 h-4" />
-          Generate PDF
-        </button>
+    <div className="space-y-10">
+      {/* Action bar and Productivity Score */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-[2rem] p-8 text-white shadow-lg overflow-hidden relative group">
+          <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+            <Zap size={120} />
+          </div>
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-8">
+            <div>
+              <p className="text-indigo-100 font-bold uppercase tracking-widest text-xs mb-1">Overall Productivity</p>
+              <h2 className="text-4xl font-black">{efficiency}%</h2>
+              <p className="text-indigo-100/80 text-sm mt-1 font-medium">Your output is {efficiency > 70 ? 'excellent' : efficiency > 40 ? 'steady' : 'improving'}. Keep it up!</p>
+            </div>
+            <div className="flex-1 h-3 bg-white/20 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-white rounded-full transition-all duration-1000 ease-out shadow-[0_0_15px_rgba(255,255,255,0.5)]" 
+                style={{ width: `${efficiency}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => downloadTaskAnalyticsPDF(stats)}
+            className="px-6 py-3.5 bg-white text-slate-800 border-2 border-slate-100 rounded-2xl hover:border-indigo-200 hover:text-indigo-600 transition-all flex items-center gap-2 text-sm font-bold shadow-sm active:scale-95"
+          >
+            <Download className="w-4 h-4" />
+            Export Report
+          </button>
+        </div>
       </div>
 
       {/* QUICK STATS */}
@@ -228,43 +257,47 @@ const TaskAnalyticsTab = () => {
         />
       </div>
 
-      {/* CHARTS GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Pie */}
-        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Completion Chart */}
+        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <PieChartIcon size={20} />
               </div>
-              <h3 className="text-xl font-bold text-slate-800">
-                Completion Rate
-              </h3>
+              <h3 className="text-xl font-bold text-slate-800">Status</h3>
             </div>
-            <span className="px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-black rounded-full uppercase tracking-tighter">
-              {efficiency}% Efficiency
-            </span>
           </div>
-          <div className="h-64 relative">
+          <div className="h-64 relative mb-4">
             {stats.totalTasks > 0 ? (
               <Pie data={completionData} options={chartOptions} />
             ) : (
               <EmptyChart label="No completion data yet" />
             )}
           </div>
+          <div className="mt-auto pt-6 border-t border-slate-50 grid grid-cols-2 gap-4 text-center">
+             <div>
+                <p className="text-xs font-bold text-slate-400 uppercase">Success</p>
+                <p className="text-lg font-black text-emerald-600">{stats.completionRate.completed}</p>
+             </div>
+             <div>
+                <p className="text-xs font-bold text-slate-400 uppercase">Pending</p>
+                <p className="text-lg font-black text-indigo-600">{stats.completionRate.pending}</p>
+             </div>
+          </div>
         </div>
 
-        {/* Type breakdown */}
-        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
+        {/* Category breakdown */}
+        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm lg:col-span-2">
           <div className="flex items-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <BarChart2 size={20} />
             </div>
             <h3 className="text-xl font-bold text-slate-800">
-              Breakdown by Type
+              Task Breakdown
             </h3>
           </div>
-          <div className="h-64">
+          <div className="h-80">
             {typeLabels.length > 0 ? (
               <Bar data={typeData} options={barOptions} />
             ) : (
@@ -273,17 +306,54 @@ const TaskAnalyticsTab = () => {
           </div>
         </div>
 
-        {/* Course Breakdown — full width */}
-        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm lg:col-span-2">
+        {/* Course Focus */}
+        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
           <div className="flex items-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center">
+              <Target size={20} />
+            </div>
+            <h3 className="text-xl font-bold text-slate-800">Course Volume</h3>
+          </div>
+          <div className="space-y-5">
+            {sortedCourses.length > 0 ? (
+              sortedCourses.map(([course, count], index) => (
+                <div key={course} className="group cursor-default">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-sm font-bold text-slate-700">{course}</span>
+                    <span className="text-xs font-black text-slate-400">{count} Tasks</span>
+                  </div>
+                  <div className="h-2 w-full bg-slate-50 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-indigo-500 rounded-full transition-all duration-700 group-hover:bg-indigo-600" 
+                      style={{ width: `${(count / stats.totalTasks) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <EmptyChart label="No subject data" />
+            )}
+          </div>
+          <div className="mt-8 pt-6 border-t border-slate-50">
+             <div className="flex items-center gap-3 text-indigo-600">
+                <Award size={20} />
+                <span className="text-sm font-bold">Top Performing Category</span>
+             </div>
+             <p className="text-xs text-slate-500 mt-2 font-medium">You are currently most active in <span className="font-bold text-slate-800">{sortedCourses[0]?.[0] || 'your courses'}</span>.</p>
+          </div>
+        </div>
+
+        {/* Subjects Bar Chart — full width */}
+        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm lg:col-span-2">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <BookOpen size={20} />
             </div>
             <h3 className="text-xl font-bold text-slate-800">
-              Subject Distribution (Assignments)
+              Subject Distribution
             </h3>
           </div>
-          <div className="h-64">
+          <div className="h-80">
             {courseLabels.length > 0 ? (
               <Bar data={courseData} options={barOptions} />
             ) : (
@@ -298,69 +368,54 @@ const TaskAnalyticsTab = () => {
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-indigo-500/20 blur-3xl rounded-full" />
         <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
           <div>
-            <h2 className="text-3xl font-extrabold mb-4">Monthly Momentum</h2>
-            <p className="text-slate-300 text-lg leading-relaxed">
-              You have managed{" "}
-              <span className="text-white font-bold">
-                {stats.thisMonth.total} items
-              </span>{" "}
-              this month, with a{" "}
-              <span className="text-indigo-400 font-bold">
-                {stats.thisMonth.total > 0
-                  ? Math.round(
-                      (stats.thisMonth.completed / stats.thisMonth.total) * 100
-                    )
-                  : 0}
-                %
-              </span>{" "}
-              completion rate for new items.
+            <h2 className="text-4xl font-black mb-4">Monthly Momentum</h2>
+            <p className="text-slate-300 text-lg leading-relaxed font-medium">
+              You managed <span className="text-white font-bold">{stats.thisMonth.total} items</span> this month.
+              Your current momentum is <span className="text-indigo-400 font-bold">{efficiency}%</span>. 
+              {efficiency > 50 ? ' Consistency is key to your success!' : ' Focus on clearing pending items to boost your score.'}
             </p>
-            <div className="mt-8 flex gap-4">
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10 flex-1">
-                <p className="text-indigo-300 text-xs font-bold uppercase tracking-wider mb-1">
-                  Weekly Focus
-                </p>
-                <p className="text-2xl font-black">{stats.thisWeek.total}</p>
-                <p className="text-[10px] text-slate-400">
-                  Items created/active
-                </p>
+            <div className="mt-10 flex flex-wrap gap-4">
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/10 flex-1 min-w-[140px]">
+                <p className="text-indigo-300 text-[10px] font-bold uppercase tracking-widest mb-1">Weekly Focus</p>
+                <div className="flex items-end gap-2">
+                  <p className="text-3xl font-black">{stats.thisWeek.total}</p>
+                  <p className="text-xs text-slate-400 mb-1">Actions</p>
+                </div>
               </div>
-              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10 flex-1">
-                <p className="text-emerald-300 text-xs font-bold uppercase tracking-wider mb-1">
-                  Success Rate
-                </p>
-                <p className="text-2xl font-black">{efficiency}%</p>
-                <p className="text-[10px] text-slate-400">Lifetime average</p>
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/10 flex-1 min-w-[140px]">
+                <p className="text-emerald-300 text-[10px] font-bold uppercase tracking-widest mb-1">Success Rate</p>
+                <div className="flex items-end gap-2">
+                  <p className="text-3xl font-black">{efficiency}%</p>
+                  <p className="text-xs text-slate-400 mb-1">Efficiency</p>
+                </div>
               </div>
             </div>
           </div>
           <div className="hidden md:flex flex-col items-center justify-center">
-            <div className="w-48 h-48 rounded-full border-8 border-indigo-500/30 flex items-center justify-center relative">
+            <div className="w-56 h-56 rounded-full border-[12px] border-indigo-500/10 flex items-center justify-center relative">
               <div className="text-center">
-                <p className="text-5xl font-black">{efficiency}%</p>
-                <p className="text-xs font-bold text-indigo-300 uppercase tracking-widest mt-1">
-                  Efficiency
-                </p>
+                <p className="text-6xl font-black">{efficiency}%</p>
+                <p className="text-xs font-bold text-indigo-300 uppercase tracking-[0.2em] mt-2">Efficiency</p>
               </div>
               <svg className="absolute inset-0 w-full h-full -rotate-90">
                 <circle
-                  cx="96"
-                  cy="96"
-                  r="88"
+                  cx="112"
+                  cy="112"
+                  r="100"
                   fill="transparent"
                   stroke="currentColor"
-                  strokeWidth="8"
-                  strokeDasharray={2 * Math.PI * 88}
+                  strokeWidth="12"
+                  strokeDasharray={2 * Math.PI * 100}
                   strokeDashoffset={
                     2 *
                     Math.PI *
-                    88 *
+                    100 *
                     (1 -
                       (stats.totalTasks > 0
                         ? stats.completionRate.completed / stats.totalTasks
                         : 0))
                   }
-                  className="text-indigo-500"
+                  className="text-indigo-500 shadow-[0_0_20px_rgba(99,102,241,0.5)]"
                 />
               </svg>
             </div>
