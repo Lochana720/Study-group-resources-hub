@@ -3,7 +3,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../../utils/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import {
   ArrowLeft,
   Calendar,
@@ -16,7 +15,6 @@ import {
   Flag,
   Lock,
   Route,
-  Sparkles,
   Target,
 } from "lucide-react";
 
@@ -56,7 +54,7 @@ const getStatusMeta = (assignment, completedCount, totalSubtasks) => {
   if (status === "Archived") {
     return {
       label: "Archived",
-      badgeClass: "bg-slate-200 text-slate-700",
+      badgeClass: "bg-slate-200/85 text-slate-700",
       chipClass: "border-slate-200 bg-slate-50 text-slate-600",
     };
   }
@@ -64,7 +62,7 @@ const getStatusMeta = (assignment, completedCount, totalSubtasks) => {
   if (isCompleted) {
     return {
       label: "Completed",
-      badgeClass: "bg-emerald-100 text-emerald-700",
+      badgeClass: "bg-emerald-100/85 text-emerald-700 hover:bg-primary/35",
       chipClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
     };
   }
@@ -72,14 +70,14 @@ const getStatusMeta = (assignment, completedCount, totalSubtasks) => {
   if (deadlineDate && deadlineDate < today) {
     return {
       label: "Overdue",
-      badgeClass: "bg-red-100 text-red-700",
+      badgeClass: "bg-red-100/85 text-red-700 hover:bg-primary/35",
       chipClass: "border-red-200 bg-red-50 text-red-700",
     };
   }
 
   return {
     label: "In Progress",
-    badgeClass: "bg-blue-100 text-blue-700",
+    badgeClass: "bg-blue-100/75 text-blue-700 hover:bg-primary/35",
     chipClass: "border-blue-200 bg-blue-50 text-blue-700",
   };
 };
@@ -89,7 +87,7 @@ const getDeadlineMeta = (deadline, statusLabel) => {
     return {
       label: "No deadline set",
       detail: "Add a due date from the edit page.",
-      toneClass: "border-slate-200 bg-white text-slate-600",
+      toneClass: "border-slate-200 bg-white text-slate-600 hover:bg-primary/35",
     };
   }
 
@@ -98,7 +96,7 @@ const getDeadlineMeta = (deadline, statusLabel) => {
     return {
       label: "Invalid deadline",
       detail: "Update the date from the edit page.",
-      toneClass: "border-slate-200 bg-white text-slate-600",
+      toneClass: "border-slate-200 bg-white text-slate-600 hover:bg-primary/35",
     };
   }
 
@@ -106,7 +104,8 @@ const getDeadlineMeta = (deadline, statusLabel) => {
     return {
       label: "All milestones done",
       detail: formatDate(deadline),
-      toneClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      toneClass:
+        "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-primary/35",
     };
   }
 
@@ -147,7 +146,7 @@ const getMilestoneMeta = (task, index, subtasks) => {
         "border-emerald-100 bg-white/95 shadow-lg shadow-emerald-100/60",
       nodeClass:
         "border-emerald-200 bg-emerald-50 text-emerald-600 shadow-emerald-100/70",
-      badgeClass: "bg-emerald-100 text-emerald-700",
+      badgeClass: "bg-emerald-100/85 text-emerald-700 hover:bg-primary/35",
       lineClass: "border-emerald-200",
       helperText: "Milestone cleared. You can revisit the notes anytime.",
       isLocked,
@@ -160,7 +159,7 @@ const getMilestoneMeta = (task, index, subtasks) => {
       label: "Locked",
       cardClass: "border-slate-200 bg-slate-50/95 opacity-85",
       nodeClass: "border-slate-200 bg-white text-slate-400 shadow-slate-200/60",
-      badgeClass: "bg-slate-200 text-slate-600",
+      badgeClass: "bg-slate-200/85 text-slate-600 hover:bg-primary/35",
       lineClass: "border-slate-200",
       helperText: "Finish the previous milestone to unlock this step.",
       isLocked,
@@ -172,7 +171,7 @@ const getMilestoneMeta = (task, index, subtasks) => {
     label: "Active",
     cardClass: "border-blue-200 bg-white shadow-xl shadow-blue-100/70",
     nodeClass: "border-blue-200 bg-blue-50 text-blue-600 shadow-blue-100/80",
-    badgeClass: "bg-blue-100 text-blue-700",
+    badgeClass: "bg-blue-100/85 text-blue-700 hover:bg-primary/35",
     lineClass: "border-blue-200",
     helperText: "This is the next action point on your roadmap.",
     isLocked,
@@ -393,132 +392,103 @@ export default function AssignmentDetails() {
         </button>
       </div>
 
-      <section className="relative overflow-hidden rounded-[36px] border border-slate-200 bg-gradient-to-br from-white via-sky-50/70 to-emerald-50/70 shadow-xl shadow-slate-200/60">
+      <section className="relative overflow-hidden rounded-[34px] border border-slate-200 bg-gradient-to-br from-white via-sky-50/70 to-emerald-50/70 shadow-xl shadow-slate-200/60">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(96,165,250,0.16),transparent_34%),radial-gradient(circle_at_82%_18%,rgba(129,140,248,0.12),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.12),transparent_28%)]" />
-        <div className="absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(148,163,184,0.10)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.10)_1px,transparent_1px)] [background-size:28px_28px]" />
-        <div className="relative grid gap-8 p-6 md:p-8 lg:grid-cols-[minmax(0,1.25fr)_380px]">
-          <div className="space-y-6">
+        <div className="grid gap-8 p-6 md:p-8 lg:grid-cols-[minmax(0,1.15fr)_320px] lg:items-start">
+          <div className="relative space-y-6">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge
-                className={`border-0 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] ${statusMeta.badgeClass}`}
-              >
-                {statusMeta.label}
-              </Badge>
-              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-600 backdrop-blur">
-                <Route className="h-3.5 w-3.5 text-sky-500" />
-                Visual Roadmap
-              </div>
-            </div>
-
-            <div className="space-y-3">
               <p className="text-sm font-semibold text-sky-600">
                 {assignment.course || "Course not added"}
               </p>
-              <h1 className="text-3xl font-black tracking-tight text-slate-900 md:text-5xl">
+              <Badge
+                className={` border-0 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] backdrop-blur-xl shadow-sm shadow-slate-300/40 ring-1 ring-white/70 ${statusMeta.badgeClass}`}
+              >
+                {statusMeta.label}
+              </Badge>
+            </div>
+
+            <div className="space-y-4">
+              <h1 className="max-w-3xl text-4xl font-black tracking-tight text-slate-900 md:text-6xl">
                 {assignment.title}
               </h1>
-              <p className="max-w-3xl text-sm leading-7 text-slate-600">
+              <p className="max-w-2xl text-sm leading-7 text-slate-600 md:text-base">
                 {assignment.aiDescription ||
                   "Follow the roadmap below to move through each milestone in order and keep your assignment on track."}
               </p>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {summaryCards.map(
-                ({ label, value, detail, icon: Icon, iconClass }) => (
-                  <div
-                    key={label}
-                    className="rounded-3xl border border-white/80 bg-white/80 p-4 shadow-md shadow-slate-200/50 backdrop-blur"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`rounded-2xl p-3 ${iconClass}`}>
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                          {label}
-                        </p>
-                        <p className="mt-1 text-base font-black text-slate-900">
-                          {value}
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-slate-500">
-                          {detail}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ),
-              )}
-            </div>
           </div>
 
-          <div className="rounded-[30px] border border-white/80 bg-white/85 p-6 shadow-lg shadow-slate-200/60 backdrop-blur">
-            <div className="flex items-center justify-between gap-4">
-              <div>
+          <div className="relative rounded-[28px] border border-white/80 bg-white/85 p-6 shadow-lg shadow-slate-200/60 backdrop-blur">
+            <div className="flex h-full min-h-[280px] flex-col justify-between">
+              <div className="rounded-[24px] bg-slate-50 p-6">
                 <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
                   <Target className="h-3.5 w-3.5 text-sky-500" />
-                  Journey Map
+                  Progress Percentage
                 </p>
-                <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-                  {activeMilestone ? "You are here" : "Destination reached"}
-                </h2>
-              </div>
-              <div
-                className="flex h-28 w-28 items-center justify-center rounded-full"
-                style={{
-                  background: `conic-gradient(#38bdf8 ${progressPercent}%, rgba(148,163,184,0.2) ${progressPercent}% 100%)`,
-                }}
-              >
-                <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full bg-white shadow-inner shadow-slate-200/80">
-                  <span className="text-2xl font-black text-slate-900">
-                    {progressPercent}%
-                  </span>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                    Done
-                  </span>
+                <div className="mt-6 flex items-center justify-center">
+                  <div
+                    className="flex h-36 w-36 items-center justify-center rounded-full"
+                    style={{
+                      background: `conic-gradient(#38bdf8 ${progressPercent}%, rgba(148,163,184,0.2) ${progressPercent}% 100%)`,
+                    }}
+                  >
+                    <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-white text-slate-900 shadow-inner shadow-slate-200">
+                      <span className="text-3xl font-black">
+                        {progressPercent}%
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <div className="mt-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-slate-700">
-                  Route Completion
-                </span>
-                <span className="text-lg font-black text-sky-300">
-                  {completedCount}/{totalSubtasks || 0}
-                </span>
-              </div>
-              <Progress
-                value={progressPercent}
-                className="h-3 rounded-full bg-slate-200 [&>div]:bg-sky-400"
-              />
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                      Checkpoints Left
-                    </p>
-                    <p className="mt-2 text-3xl font-black text-slate-900">
-                      {remainingMilestones}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-sky-50 px-3 py-2 text-right text-sky-700">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em]">
-                      Hours Closed
-                    </p>
-                    <p className="mt-1 text-lg font-black">
-                      {completedMilestoneHours}/
-                      {totalMilestoneHours ||
-                        assignment.totalEstimatedHours ||
-                        0}
-                    </p>
-                  </div>
+              <div className="mt-5 grid gap-3 text-sm text-slate-800 sm:grid-cols-2">
+                <div className="rounded-2xl bg-slate-50 px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                    Hours Closed
+                  </p>
+                  <p className="mt-1 text-lg font-black">
+                    {completedMilestoneHours}/
+                    {totalMilestoneHours || assignment.totalEstimatedHours || 0}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-slate-50 px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                    Sequence
+                  </p>
+                  <p className="mt-1 text-lg font-black">
+                    {activeMilestoneIndex >= 0
+                      ? `Step ${activeMilestoneIndex + 1}`
+                      : "Done"}
+                  </p>
                 </div>
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="grid gap-4 p-6 pt-0 md:grid-cols-2 md:p-8 md:pt-0 xl:grid-cols-4">
+          {summaryCards.map(({ label, value, detail, icon: Icon }) => (
+            <div
+              key={label}
+              className="rounded-[22px] border border-white/80 bg-white/80 px-5 py-5 text-slate-900 shadow-md shadow-slate-200/50 backdrop-blur"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                    {label}
+                  </p>
+                  <p className="mt-3 text-xl font-black leading-tight">
+                    {value}
+                  </p>
+                  <p className="mt-2 text-xs font-medium leading-5 text-slate-500">
+                    {detail}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-sky-100 p-3 text-sky-600">
+                  <Icon className="h-4 w-4" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -593,17 +563,17 @@ export default function AssignmentDetails() {
                             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <Badge className="border-0 bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600">
+                                  <Badge className="border-0 bg-slate-100/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600 backdrop-blur-xl shadow-sm shadow-slate-300/30 ring-1 ring-white/70 hover:bg-primary/35">
                                     Checkpoint{" "}
                                     {String(index + 1).padStart(2, "0")}
                                   </Badge>
                                   <Badge
-                                    className={`border-0 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] ${milestoneMeta.badgeClass}`}
+                                    className={`border-0 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] backdrop-blur-xl shadow-sm shadow-slate-300/30 ring-1 ring-white/70 ${milestoneMeta.badgeClass}`}
                                   >
                                     {milestoneMeta.label}
                                   </Badge>
                                   {milestoneMeta.isActive && (
-                                    <Badge className="border-0 bg-blue-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white">
+                                    <Badge className="border-0 bg-blue-600/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white backdrop-blur-xl shadow-sm shadow-blue-200/50 ring-1 ring-white/60">
                                       You Are Here
                                     </Badge>
                                   )}

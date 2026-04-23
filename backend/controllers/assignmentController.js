@@ -289,6 +289,7 @@ export const updateAssignment = async (req, res) => {
       title,
       course,
       deadline,
+      status,
       subtasks,
       aiDescription,
       totalEstimatedHours,
@@ -304,6 +305,7 @@ export const updateAssignment = async (req, res) => {
     if (title) assignment.title = title;
     if (course) assignment.course = course;
     if (deadline !== undefined) assignment.deadline = deadline;
+    if (status !== undefined) assignment.status = status;
     if (aiDescription !== undefined) assignment.aiDescription = aiDescription;
     if (totalEstimatedHours !== undefined)
       assignment.totalEstimatedHours = totalEstimatedHours;

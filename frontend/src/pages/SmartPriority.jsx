@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   Flame,
   AlertCircle,
@@ -7,7 +6,6 @@ import {
   CheckCircle,
   Clock,
   Filter,
-  ArrowRight,
   Lock,
   ChevronDown,
   ChevronUp,
@@ -16,13 +14,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import api from "../utils/api.js";
-import {
-  RiskIndicator,
-  TaskBreakdownModal,
-  TaskDetailsModal,
-} from "../components/PriorityTracking/index.js";
 
 const CRITICAL_DAILY_THRESHOLD = 2;
+const isResolvedTaskStatus = (status) =>
+  status === "Completed" || status === "Done";
 
 // Helper: Calculate Subtask Score
 const getSubtaskScore = (st) => {
@@ -45,8 +40,6 @@ const getSubtaskScore = (st) => {
 };
 
 const SmartPriority = () => {
-  const navigate = useNavigate();
-
   // Unified State
   const [assignments, setAssignments] = useState([]);
   const [workload, setWorkload] = useState([]);
@@ -57,16 +50,6 @@ const SmartPriority = () => {
   // UI State
   const [activeFilter, setActiveFilter] = useState("All");
   const [expandedTasks, setExpandedTasks] = useState(new Set());
-
-  // Modals
-  const [breakdownModal, setBreakdownModal] = useState({
-    isOpen: false,
-    task: null,
-  });
-  const [detailsModal, setDetailsModal] = useState({
-    isOpen: false,
-    task: null,
-  });
 
   // 1. Fetch All Unified Data
   useEffect(() => {
@@ -81,33 +64,44 @@ const SmartPriority = () => {
             .catch(() => ({ data: { workload: [] } })),
         ]);
 
-        let fetchedAssignments = priorityRes.data.assignments || [];
+        const fetchedAssignments = priorityRes.data.assignments || [];
         setSummary(priorityRes.data.summary || {});
         setWorkload(workloadRes.data.workload || []);
 
-        // 2. Fetch subtasks for all active/overdue assignments upfront for the Focus logic
-        const activeAssignments = fetchedAssignments.filter(
-          (a) => a.status === "Active" || a.status === "Overdue",
-        );
+        // Only real assignments have subtask detail endpoints. Calendar items
+        // are also returned in /priority/sorted, but their ids do not exist in
+        // the assignments collection.
+        const hydratedAssignments = await Promise.all(
+          fetchedAssignments.map(async (assignment) => {
+            const isRealAssignment = assignment.type === "assignment";
+            const needsSubtasks =
+              isRealAssignment &&
+              (assignment.status === "Active" ||
+                assignment.status === "Overdue");
 
-        await Promise.all(
-          activeAssignments.map(async (assignment) => {
+            if (!needsSubtasks) {
+              return { ...assignment, subtasks: assignment.subtasks || [] };
+            }
+
             try {
               const subRes = await api.get(`/priority/${assignment._id}`);
-              // Attach subtasks directly to the assignment object
-              assignment.subtasks = subRes.data.subtasks || [];
-              // Add original index for sequence blocking logic
-              assignment.subtasks.forEach(
-                (st, idx) => (st._originalIndex = idx),
-              );
+              const subtasks = (subRes.data.subtasks || []).map((st, idx) => ({
+                ...st,
+                _originalIndex: idx,
+              }));
+
+              return { ...assignment, subtasks };
             } catch (err) {
-              console.error(`Failed to fetch subtasks for ${assignment._id}`);
-              assignment.subtasks = [];
+              console.error(
+                `Failed to fetch subtasks for assignment ${assignment._id}`,
+                err,
+              );
+              return { ...assignment, subtasks: [] };
             }
           }),
         );
 
-        setAssignments(fetchedAssignments);
+        setAssignments(hydratedAssignments);
       } catch (err) {
         console.error("Error fetching data:", err);
       } finally {
@@ -122,7 +116,7 @@ const SmartPriority = () => {
   const courseWorkload = useMemo(() => {
     const totals = {};
     assignments.forEach(a => {
-      if (a.status !== "Completed" && a.course) {
+      if (!isResolvedTaskStatus(a.status) && a.course) {
         totals[a.course] = (totals[a.course] || 0) + (a.totalEstimatedHours || 0);
       }
     });
@@ -137,12 +131,13 @@ const SmartPriority = () => {
     let tasks = [];
 
     assignments.forEach((assignment) => {
-      if (assignment.status === "Completed") return;
+      if (isResolvedTaskStatus(assignment.status)) return;
 
       if (!assignment.subtasks || assignment.subtasks.length === 0) {
         // Manual assignment (No AI breakdown)
         tasks.push({
-          type: "assignment",
+          type:
+            assignment.type === "assignment" ? "assignment" : "calendarTask",
           id: assignment._id,
           title: assignment.title,
           course: assignment.course,
@@ -224,6 +219,9 @@ const SmartPriority = () => {
           if (task.type === "assignment" && assign._id === task.id) {
             return { ...assign, status: "Completed" };
           }
+          if (task.type === "calendarTask" && assign._id === task.id) {
+            return { ...assign, status: "Done" };
+          }
           if (task.type === "subtask" && assign._id === task.assignmentId) {
             return {
               ...assign,
@@ -238,7 +236,9 @@ const SmartPriority = () => {
 
       // Fire API Call (Replace with your actual completion endpoints)
       if (task.type === "assignment") {
-        await api.put(`/assignments/${task.id}/complete`);
+        await api.put(`/assignments/${task.id}`, { status: "Completed" });
+      } else if (task.type === "calendarTask") {
+        await api.put(`/calendar/${task.id}`, { status: "Done" });
       } else {
         await api.patch(`/subtasks/${task.id}`, { completed: true });
       }
@@ -497,10 +497,10 @@ const SmartPriority = () => {
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-            {visibleAssignments.filter((a) => a.status !== "Completed").length >
-            0 ? (
+            {visibleAssignments.filter((a) => !isResolvedTaskStatus(a.status))
+              .length > 0 ? (
               visibleAssignments
-                .filter((a) => a.status !== "Completed")
+                .filter((a) => !isResolvedTaskStatus(a.status))
                 .map((task) => {
                   const isExpanded = expandedTasks.has(task._id);
                   const hasSubtasks = task.subtasks && task.subtasks.length > 0;
@@ -535,8 +535,16 @@ const SmartPriority = () => {
                             <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                               {task.title}
                               {!hasSubtasks && (
-                                <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded-full">
-                                  Manual
+                                <span
+                                  className={`text-[10px] px-2 py-0.5 rounded-full ${
+                                    task.type === "assignment"
+                                      ? "bg-slate-200 text-slate-600"
+                                      : "bg-indigo-100 text-indigo-700"
+                                  }`}
+                                >
+                                  {task.type === "assignment"
+                                    ? "Manual"
+                                    : "Calendar"}
                                 </span>
                               )}
                             </h4>
@@ -574,12 +582,19 @@ const SmartPriority = () => {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleMarkDone({
-                                    type: "assignment",
+                                    type:
+                                      task.type === "assignment"
+                                        ? "assignment"
+                                        : "calendarTask",
                                     id: task._id,
                                   });
                                 }}
                                 className="text-indigo-600 hover:bg-indigo-50 p-1.5 rounded border border-indigo-200 transition"
-                                title="Mark Assignment Done"
+                                title={
+                                  task.type === "assignment"
+                                    ? "Mark Assignment Done"
+                                    : "Mark Calendar Task Done"
+                                }
                               >
                                 <CheckCircle size={18} />
                               </button>
@@ -695,7 +710,10 @@ const SmartPriority = () => {
             </div>
             <div className="text-xs text-indigo-100 flex items-center gap-1">
               <Target size={14} />{" "}
-              {assignments.filter((a) => a.status !== "Completed").length}{" "}
+              {
+                assignments.filter((a) => !isResolvedTaskStatus(a.status))
+                  .length
+              }{" "}
               active assignments
             </div>
           </div>
