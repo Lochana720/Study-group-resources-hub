@@ -170,6 +170,7 @@ export const getAssignments = async (req, res) => {
           course: 1,
           deadline: 1,
           status: 1,
+          totalEstimatedHours: 1,
           createdAt: 1,
           subtaskCount: { $size: "$subtasks" },
           completed: {

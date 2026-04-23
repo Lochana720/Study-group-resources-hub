@@ -93,9 +93,11 @@ export default function Home() {
       <header className="sticky top-0 z-50 border-b border-border bg-card/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <Link to="/home" className="flex items-center gap-3 group">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-600 shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform">
-              <BookOpen className="h-5 w-5 text-primary-foreground" />
-            </div>
+            <img
+              src="/unitask.png"
+              alt="UniTask Logo"
+              className="h-10 w-10 object-contain drop-shadow-sm group-hover:scale-105 transition-transform"
+            />
             <span className="text-2xl font-black text-foreground tracking-tight">
               Uni<span className="text-primary">Task</span>
             </span>
@@ -629,9 +631,11 @@ export default function Home() {
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-10 mb-16">
             <div className="col-span-2 lg:col-span-2">
               <Link to="/home" className="flex items-center gap-3 mb-6">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-600 shadow-md">
-                  <BookOpen className="h-5 w-5 text-primary-foreground" />
-                </div>
+                <img
+                  src="/unitask.png"
+                  alt="UniTask Logo"
+                  className="h-10 w-10 object-contain drop-shadow-sm"
+                />
                 <span className="text-2xl font-black text-foreground tracking-tight">
                   Uni<span className="text-primary">Task</span>
                 </span>
