@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import crypto from "crypto";
-import { sendEmail } from "../utils/emailService.js";
+import { sendAuthEmail } from "../utils/emailService.js";
 import {
   getWelcomeEmailTemplate,
   getPasswordResetTemplate,
@@ -41,7 +41,14 @@ export const register = async (req, res) => {
     const htmlMessage = getWelcomeEmailTemplate(user.name);
     const textMessage = `Welcome to UniTask, ${user.name}!\n\nWe're absolutely thrilled to have you on board. UniTask is designed to help you organize your assignments, track priorities, and collaborate with your study groups effectively.\n\nTo get started, simply log in to your account.\n\nIf you have any questions or need assistance, our support team is always here to help.`;
     
-    await sendEmail({
+    // await sendEmail({
+    //   to: user.email,
+    //   subject: "Welcome to UniTask!",
+    //   html: htmlMessage,
+    //   text: textMessage,
+    // });
+
+    await sendAuthEmail({
       to: user.email,
       subject: "Welcome to UniTask!",
       html: htmlMessage,
@@ -109,7 +116,14 @@ export const forgotPassword = async (req, res) => {
     const textMessage = `Reset Your Password\n\nWe received a request to reset the password for your UniTask account. If you made this request, please go to the following link to choose a new password:\n\n${resetUrl}\n\nIf you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.`;
 
     try {
-      await sendEmail({
+      // await sendEmail({
+      //   to: user.email,
+      //   subject: "Password Reset Request",
+      //   html: htmlMessage,
+      //   text: textMessage,
+      // });
+
+      await sendAuthEmail({
         to: user.email,
         subject: "Password Reset Request",
         html: htmlMessage,
@@ -163,7 +177,14 @@ export const resetPassword = async (req, res) => {
     const htmlMessage = getPasswordResetSuccessTemplate(user.name);
     const textMessage = `Password Reset Successful\n\nHi ${user.name},\n\nYour UniTask password has been successfully updated. You can now use your new password to log in to your account.\n\nIf you did not request this change, please contact our support team immediately to secure your account.`;
     
-    await sendEmail({
+    // await sendEmail({
+    //   to: user.email,
+    //   subject: "Your Password Has Been Reset",
+    //   html: htmlMessage,
+    //   text: textMessage,
+    // });
+
+    await sendAuthEmail({
       to: user.email,
       subject: "Your Password Has Been Reset",
       html: htmlMessage,

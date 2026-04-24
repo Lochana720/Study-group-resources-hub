@@ -1,7 +1,7 @@
-import { MailerSend, EmailParams, Sender, Recipient } from "mailersend";
+import { sendEmail as sendSendGridEmail } from "../utils/emailService.js";
 
 /**
- * Send an email using MailerSend
+ * Send an email using the shared SendGrid delivery utility.
  * @param {string} to - Recipient email address
  * @param {string} subject - Email subject
  * @param {string} html - HTML content of the email
@@ -9,35 +9,15 @@ import { MailerSend, EmailParams, Sender, Recipient } from "mailersend";
  */
 const sendEmail = async (to, subject, html, text) => {
   try {
-    const mailerSend = new MailerSend({
-      apiKey: process.env.MAILERSEND_API_KEY,
-    });
-
-    const sentFrom = new Sender(
-      process.env.EMAIL_FROM,
-      process.env.NAME_FROM || "UniTask",
-    );
-    const recipients = [new Recipient(to)];
-
-    const emailParams = new EmailParams()
-      .setFrom(sentFrom)
-      .setTo(recipients)
-      .setSubject(subject)
-      .setHtml(html);
-
-    if (text) {
-      emailParams.setText(text);
-    }
-
-    const response = await mailerSend.email.send(emailParams);
-    console.log("Email sent successfully via MailerSend:", response.statusCode);
+    return await sendSendGridEmail({ to, subject, html, text });
   } catch (error) {
-    console.error("MailerSend Error Details:");
+    console.error("Shared email send wrapper error:");
     if (error.response?.body) {
       console.error(JSON.stringify(error.response.body, null, 2));
     } else {
       console.error(error.message || error);
     }
+    return false;
   }
 };
 
