@@ -291,14 +291,12 @@ export default function Home() {
       >
         <div className="mx-auto max-w-6xl">
           <div className="grid md:grid-cols-2 gap-16 items-center">
-            
             {/* LEFT SIDE - CARDS */}
             <div className="order-2 md:order-1 relative">
               <div className="absolute inset-0 bg-gradient-to-tr from-primary/30 to-blue-500/20 rounded-3xl blur-3xl -z-10"></div>
 
               <div className="relative bg-card border border-border/60 rounded-3xl p-8 lg:p-10 shadow-2xl">
                 <div className="space-y-8">
-
                   {/* CARD 1 */}
                   <div className="flex gap-5 items-start">
                     <div className="p-4 rounded-2xl bg-primary/15 text-primary flex-shrink-0">
@@ -309,7 +307,9 @@ export default function Home() {
                         Built for Students
                       </h4>
                       <p className="text-muted-foreground leading-relaxed">
-                        UniTask is designed specifically for university students who struggle with multiple deadlines, complex assignments, and managing their time effectively.
+                        UniTask is designed specifically for university students
+                        who struggle with multiple deadlines, complex
+                        assignments, and managing their time effectively.
                       </p>
                     </div>
                   </div>
@@ -320,11 +320,11 @@ export default function Home() {
                       <Zap className="w-7 h-7" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-xl mb-1">
-                        Powered by AI
-                      </h4>
+                      <h4 className="font-bold text-xl mb-1">Powered by AI</h4>
                       <p className="text-muted-foreground leading-relaxed">
-                        Our system uses advanced AI to break down assignments, estimate effort, and turn long lecture materials into simple, easy-to-study content.
+                        Our system uses advanced AI to break down assignments,
+                        estimate effort, and turn long lecture materials into
+                        simple, easy-to-study content.
                       </p>
                     </div>
                   </div>
@@ -339,11 +339,12 @@ export default function Home() {
                         Designed for Productivity
                       </h4>
                       <p className="text-muted-foreground leading-relaxed">
-                        From smart prioritization to automated scheduling, UniTask helps you focus on what matters most — completing your work efficiently and on time.
+                        From smart prioritization to automated scheduling,
+                        UniTask helps you focus on what matters most —
+                        completing your work efficiently and on time.
                       </p>
                     </div>
                   </div>
-
                 </div>
               </div>
             </div>
@@ -360,11 +361,17 @@ export default function Home() {
               </h2>
 
               <p className="text-muted-foreground text-lg mb-6 leading-relaxed">
-                UniTask was created to solve a problem every student faces — feeling overwhelmed by assignments, deadlines, and endless study materials. Instead of relying on multiple tools, UniTask brings everything into one intelligent system.
+                UniTask was created to solve a problem every student faces —
+                feeling overwhelmed by assignments, deadlines, and endless study
+                materials. Instead of relying on multiple tools, UniTask brings
+                everything into one intelligent system.
               </p>
 
               <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
-                Simply enter your assignment, and UniTask will break it down into manageable tasks, prioritize what’s important, and help you stay on track. It transforms the way you study by turning complexity into clarity.
+                Simply enter your assignment, and UniTask will break it down
+                into manageable tasks, prioritize what’s important, and help you
+                stay on track. It transforms the way you study by turning
+                complexity into clarity.
               </p>
 
               <ul className="space-y-4">
@@ -383,7 +390,6 @@ export default function Home() {
                 ))}
               </ul>
             </div>
-
           </div>
         </div>
       </section>
@@ -752,9 +758,8 @@ export default function Home() {
               © {new Date().getFullYear()} UniTask. All rights reserved.
             </p>
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <span>Crafted with</span>
-              <Heart className="w-4 h-4 text-red-500 fill-red-500" />
-              <span>for better education</span>
+              <span>Made by</span>
+              <span className="text-primary">UniTask Team</span>
             </div>
           </div>
         </div>

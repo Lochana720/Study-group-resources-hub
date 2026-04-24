@@ -13,7 +13,10 @@ const sendEmail = async (to, subject, html, text) => {
       apiKey: process.env.MAILERSEND_API_KEY,
     });
 
-    const sentFrom = new Sender(process.env.EMAIL_FROM, "UniTask");
+    const sentFrom = new Sender(
+      process.env.EMAIL_FROM,
+      process.env.NAME_FROM || "UniTask",
+    );
     const recipients = [new Recipient(to)];
 
     const emailParams = new EmailParams()
