@@ -110,27 +110,27 @@ const DashboardLayout = () => {
             className={`text-2xl font-black text-slate-800 flex items-center gap-3 tracking-tight group overflow-hidden
               ${isSidebarCollapsed ? "md:hidden" : ""}`}
           >
-            <div
-              className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-500
-                            flex items-center justify-center text-white shadow-lg shadow-blue-500/20
-                            group-hover:scale-105 transition-transform duration-300"
-            >
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <span className="whitespace-nowrap">
+            <img
+              src="/unitask.png"
+              alt="UniTask Logo"
+              className="w-10 h-10 object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
+            />
+            <span className="whitespace-nowrap mt-0.5">
               Uni<span className="text-blue-600">Task</span>
             </span>
           </Link>
 
-          {/* Collapsed: just the logo icon */}
+          {/* Collapsed: just the logo image */}
           {isSidebarCollapsed && (
             <Link
               to="/"
-              className="hidden md:flex items-center justify-center w-10 h-10 shrink-0 rounded-2xl
-                         bg-gradient-to-br from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-500/20
-                         hover:scale-105 transition-transform duration-300 mx-auto"
+              className="hidden md:flex items-center justify-center mx-auto hover:scale-105 transition-transform duration-300"
             >
-              <BookOpen className="w-5 h-5" />
+              <img
+                src="/unitask.png"
+                alt="UniTask Logo"
+                className="w-10 h-10 object-contain drop-shadow-sm"
+              />
             </Link>
           )}
 
@@ -182,9 +182,10 @@ const DashboardLayout = () => {
                   className={`
                     relative flex items-center gap-3.5 px-3 py-3 rounded-xl transition-all duration-200
                     font-medium text-[15px] overflow-hidden
-                    ${isActive
-                      ? "bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50"
-                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    ${
+                      isActive
+                        ? "bg-blue-50/80 text-blue-700 shadow-sm shadow-blue-100/50"
+                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                     }
                     ${isSidebarCollapsed ? "md:justify-center md:px-0" : ""}
                   `}
