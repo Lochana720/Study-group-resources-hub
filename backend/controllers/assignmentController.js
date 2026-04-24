@@ -170,6 +170,7 @@ export const getAssignments = async (req, res) => {
           course: 1,
           deadline: 1,
           status: 1,
+          totalEstimatedHours: 1,
           createdAt: 1,
           subtaskCount: { $size: "$subtasks" },
           completed: {
@@ -289,6 +290,7 @@ export const updateAssignment = async (req, res) => {
       title,
       course,
       deadline,
+      status,
       subtasks,
       aiDescription,
       totalEstimatedHours,
@@ -304,6 +306,7 @@ export const updateAssignment = async (req, res) => {
     if (title) assignment.title = title;
     if (course) assignment.course = course;
     if (deadline !== undefined) assignment.deadline = deadline;
+    if (status !== undefined) assignment.status = status;
     if (aiDescription !== undefined) assignment.aiDescription = aiDescription;
     if (totalEstimatedHours !== undefined)
       assignment.totalEstimatedHours = totalEstimatedHours;

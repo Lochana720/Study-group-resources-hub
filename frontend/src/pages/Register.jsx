@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import {
-  BookOpen,
   Loader2,
   AlertCircle,
   Eye,
@@ -171,9 +170,11 @@ export default function RegisterPage() {
 
       {/* Logo */}
       <Link to="/" className="relative mb-10 flex items-center gap-3 group">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-600 shadow-lg shadow-primary/20 transition-transform group-hover:scale-105">
-          <BookOpen className="h-5 w-5 text-primary-foreground" />
-        </div>
+        <img
+          src="/unitask.png"
+          alt="UniTask Logo"
+          className="h-11 w-11 object-contain drop-shadow-sm transition-transform group-hover:scale-105"
+        />
         <span className="text-3xl font-black text-foreground tracking-tight">Uni<span className="text-primary">Task</span></span>
       </Link>
 
