@@ -17,7 +17,10 @@ export default function ResourceSummaryBadge({
   resourceUrl,
   onSummaryGenerated
 }) {
-  const [summaryData, setSummaryData] = useState(existingSummary || null);
+  // Normalize: treat empty objects or summaries without a valid status as null
+  const [summaryData, setSummaryData] = useState(
+    existingSummary && existingSummary.status ? existingSummary : null
+  );
   const [modalOpen, setModalOpen] = useState(false);
 
   const status = summaryData?.status || null;

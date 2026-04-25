@@ -45,7 +45,7 @@ export default function ResourceSummaryModal({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(null);
   const [showGenerate, setShowGenerate] = useState(
-    !existingSummary || existingSummary?.status === 'failed'
+    !existingSummary || !existingSummary?.status || existingSummary?.status === 'failed'
   );
 
   // Rotate loading messages
@@ -239,7 +239,7 @@ export default function ResourceSummaryModal({
           )}
 
           {/* ─── Summary Display ─── */}
-          {!loading && summaryState?.status === 'generated' && !showGenerate && (
+          {!loading && (summaryState?.status === 'generated') && !showGenerate && (
             <>
               <div className="bg-green-50 border-l-4 border-green-500 rounded-lg p-4 space-y-3">
                 {/* Summary header */}
