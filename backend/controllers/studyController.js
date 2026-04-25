@@ -111,6 +111,19 @@ export const getMaterialById = async (req, res) => {
   }
 };
 
+// Public endpoint - no auth required (for QR code sharing)
+export const getMaterialByIdPublic = async (req, res) => {
+  try {
+    const material = await StudyMaterial.findById(req.params.id);
+    if (!material) {
+      return res.status(404).json({ success: false, message: "Study material not found" });
+    }
+    res.status(200).json({ success: true, data: material });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to fetch study material" });
+  }
+};
+
 export const deleteMaterial = async (req, res) => {
   try {
     const material = await StudyMaterial.findOneAndDelete({ _id: req.params.id, userId: req.user._id });

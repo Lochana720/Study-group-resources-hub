@@ -5,6 +5,7 @@ import {
   generateFlashcards,
   getMaterials,
   getMaterialById,
+  getMaterialByIdPublic,
   deleteMaterial,
 } from "../controllers/studyController.js";
 import fs from "fs";
@@ -26,6 +27,9 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({ storage: storage });
+
+// Public route - QR code shared flashcard access (no auth required)
+router.route("/shared/:id").get(getMaterialByIdPublic);
 
 router.use(protect);
 
