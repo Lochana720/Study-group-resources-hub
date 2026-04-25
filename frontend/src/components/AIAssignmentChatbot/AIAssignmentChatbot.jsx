@@ -198,7 +198,7 @@ const AIAssignmentChatbot = () => {
             shadow-[0_20px_50px_rgba(0,0,0,0.15)] 
             border border-slate-200/60 flex flex-col 
             overflow-hidden pointer-events-auto
-            transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+            transition-all duration-500 ease-premium
             origin-bottom-right
           `}
         >
