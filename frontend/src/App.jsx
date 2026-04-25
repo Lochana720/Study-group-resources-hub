@@ -26,6 +26,7 @@ import EditAssignment from "./pages/assignments/EditAssignment";
 
 import StudyMaterialsList from "./pages/StudyMaterials/StudyMaterialsList";
 import FlashcardView from "./pages/StudyMaterials/FlashcardView";
+import SharedFlashcardView from "./pages/StudyMaterials/SharedFlashcardView";
 
 function App() {
   const { user, loading } = useAuth();
@@ -69,6 +70,9 @@ function App() {
 
         {/* Guest Join Flow */}
         <Route path="/join/:code" element={<JoinGroup />} />
+
+        {/* Public Shared Flashcards (QR Code) */}
+        <Route path="/shared/flashcards/:id" element={<SharedFlashcardView />} />
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
