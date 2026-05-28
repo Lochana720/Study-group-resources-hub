@@ -1,40 +1,103 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
+import calendarApi from "../../api/calendarApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Calendar, Trash2, Plus, Search, Filter, X } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  Trash2,
+  Plus,
+  Search,
+  Filter,
+  X,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
+
+const ASSIGNMENTS_COLLAPSE_STORAGE_KEY = "assignmentsCollapsedSections";
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState([]);
+  const [calendarTasks, setCalendarTasks] = useState([]);
   const [open, setOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [collapsedSections, setCollapsedSections] = useState(() => {
+    if (typeof window === "undefined") {
+      return { Completed: false, Archived: false };
+    }
+
+    try {
+      const savedState = localStorage.getItem(ASSIGNMENTS_COLLAPSE_STORAGE_KEY);
+
+      if (!savedState) {
+        return { Completed: false, Archived: false };
+      }
+
+      const parsedState = JSON.parse(savedState);
+      return {
+        Completed: parsedState.Completed ?? false,
+        Archived: parsedState.Archived ?? false,
+      };
+    } catch (err) {
+      console.error("Failed to restore collapsed assignment sections", err);
+      return { Completed: false, Archived: false };
+    }
+  });
 
   const [description, setDescription] = useState("");
   const [workHoursPerDay, setWorkHoursPerDay] = useState(4);
 
   const [pdfFile, setPdfFile] = useState(null);
-  const [manualDeadline, setManualDeadline] = useState("");
   const [aiData, setAiData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchAssignments();
+    fetchPageData();
   }, []);
 
-  const fetchAssignments = async () => {
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        ASSIGNMENTS_COLLAPSE_STORAGE_KEY,
+        JSON.stringify(collapsedSections),
+      );
+    } catch (err) {
+      console.error("Failed to persist collapsed assignment sections", err);
+    }
+  }, [collapsedSections]);
+
+  const fetchPageData = async () => {
     try {
       setLoading(true);
-      const res = await api.get("/assignments");
-      setAssignments(res.data);
-      setLoading(false);
+      const [assignmentsResult, calendarTasksResult] = await Promise.allSettled(
+        [api.get("/assignments"), calendarApi.getTasks()],
+      );
+
+      if (assignmentsResult.status === "fulfilled") {
+        setAssignments(assignmentsResult.value.data);
+      } else {
+        console.error("Failed to load assignments", assignmentsResult.reason);
+      }
+
+      if (calendarTasksResult.status === "fulfilled") {
+        setCalendarTasks(calendarTasksResult.value);
+      } else {
+        console.error(
+          "Failed to load calendar tasks",
+          calendarTasksResult.reason,
+        );
+      }
     } catch (err) {
-      console.error("Failed to load assignments", err);
+      console.error("Failed to load page data", err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -48,17 +111,13 @@ export default function Assignments() {
         const res = await api.post("/assignments/upload-pdf", formData, {
           headers: { "Content-Type": "multipart/form-data" },
         });
-        const data = res.data;
-        if (manualDeadline) data.deadline = manualDeadline;
-        setAiData(data);
+        setAiData(res.data);
       } else if (description.trim()) {
         const res = await api.post("/assignments/ai-breakdown", {
           description,
           workHoursPerDay,
         });
-        const data = res.data;
-        if (manualDeadline) data.deadline = manualDeadline;
-        setAiData(data);
+        setAiData(res.data);
       } else {
         setError("Please enter instructions or upload a PDF.");
       }
@@ -75,10 +134,6 @@ export default function Assignments() {
   };
 
   const saveAssignment = async () => {
-    // If a manual deadline was set, ensure aiData has it
-    if (manualDeadline && aiData && !aiData.deadline) {
-      aiData.deadline = manualDeadline;
-    }
     if (!aiData.deadline) {
       setError("Deadline is required to save the assignment.");
       return;
@@ -98,10 +153,9 @@ export default function Assignments() {
     setLoading(true);
     try {
       await api.post("/assignments/save", payload);
-      await fetchAssignments();
+      await fetchPageData();
       setOpen(false);
       setAiData(null);
-      setManualDeadline("");
       setDescription("");
       setPdfFile(null);
       setError("");
@@ -147,6 +201,15 @@ export default function Assignments() {
       statusFilter === "All" || statusDisplay === statusFilter;
 
     return matchesSearch && matchesStatus;
+  });
+
+  const filteredCalendarTasks = calendarTasks.filter((task) => {
+    const searchValue = searchQuery.toLowerCase();
+    return (
+      task.title?.toLowerCase().includes(searchValue) ||
+      task.subjectModule?.toLowerCase().includes(searchValue) ||
+      task.type?.toLowerCase().includes(searchValue)
+    );
   });
 
   const renderAssignmentCard = (a) => {
@@ -250,6 +313,7 @@ export default function Assignments() {
     statusDisplay,
     colorClass,
     dotColor,
+    isCollapsible = false,
   ) => {
     const group = filteredAssignments.filter((a) => {
       let sd = "In Progress";
@@ -261,22 +325,135 @@ export default function Assignments() {
 
     if (group.length === 0) return null;
 
+    const isCollapsed = collapsedSections[statusDisplay] ?? false;
+
     return (
       <div className="mb-8 last:mb-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex items-center gap-2 mb-4">
-          <div className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
-          <h2 className={`text-lg font-bold ${colorClass}`}>{title}</h2>
-          <Badge
-            variant="secondary"
-            className="ml-2 bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+        <div className="mb-4">
+          <div
+            className={`flex items-center gap-2 ${
+              isCollapsible ? "cursor-pointer select-none" : ""
+            }`}
+            onClick={
+              isCollapsible
+                ? () =>
+                    setCollapsedSections((prev) => ({
+                      ...prev,
+                      [statusDisplay]: !prev[statusDisplay],
+                    }))
+                : undefined
+            }
           >
-            {group.length}
-          </Badge>
+            <div className={`w-2.5 h-2.5 rounded-full ${dotColor}`} />
+            <h2 className={`text-lg font-bold ${colorClass}`}>{title}</h2>
+            <Badge
+              variant="secondary"
+              className="bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
+            >
+              {group.length}
+            </Badge>
+            {isCollapsible && (
+              <>
+                <div className="h-px flex-1 bg-slate-200" />
+                <div className="flex items-center justify-center text-slate-500">
+                  {isCollapsed ? (
+                    <ChevronUp className="w-5 h-5" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5" />
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {group.map(renderAssignmentCard)}
-        </div>
+        {!isCollapsed && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {group.map(renderAssignmentCard)}
+          </div>
+        )}
       </div>
+    );
+  };
+
+  const renderCalendarTaskCard = (task) => {
+    const typeColorMap = {
+      deadline: "bg-rose-100 text-rose-700",
+      lab: "bg-amber-100 text-amber-700",
+      meeting: "bg-violet-100 text-violet-700",
+      exam: "bg-indigo-100 text-indigo-700",
+    };
+
+    const statusColorMap = {
+      Pending: "bg-slate-100 text-slate-700",
+      "In Progress": "bg-blue-100 text-blue-700",
+      Done: "bg-emerald-100 text-emerald-700",
+    };
+
+    return (
+      <Card
+        key={task._id}
+        onClick={() => navigate("/calendar")}
+        className="group overflow-hidden border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/40 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:border-indigo-300 cursor-pointer"
+      >
+        <CardHeader className="pb-2 pt-4 px-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <CardTitle className="text-base font-bold text-slate-800 line-clamp-2 group-hover:text-indigo-700 transition-colors">
+                {task.title}
+              </CardTitle>
+              <p className="text-xs font-medium text-slate-500 mt-1 line-clamp-1">
+                {task.subjectModule || "Added from Calendar"}
+              </p>
+            </div>
+            <Badge
+              variant="secondary"
+              className={`shrink-0 text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 ${
+                typeColorMap[task.type] || "bg-slate-100 text-slate-700"
+              }`}
+            >
+              {task.type || "task"}
+            </Badge>
+          </div>
+        </CardHeader>
+
+        <CardContent className="px-4 pb-4 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <Badge
+              variant="secondary"
+              className={`text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 ${
+                statusColorMap[task.status] || "bg-slate-100 text-slate-700"
+              }`}
+            >
+              {task.status || "Pending"}
+            </Badge>
+            <div className="text-[10px] font-semibold text-indigo-600">
+              Manage in Calendar
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-3 border-t border-indigo-100/70">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+              <Calendar className="h-3.5 w-3.5 text-indigo-500" />
+              <span>
+                {task.date
+                  ? new Date(task.date).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })
+                  : "No Date"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
+              <Clock className="h-3.5 w-3.5 text-indigo-500" />
+              <span>{task.startTime || "No Time"}</span>
+            </div>
+            <p className="text-[10px] text-slate-400 font-medium">
+              Estimated effort: {task.estimatedHours ?? 0}h
+            </p>
+          </div>
+        </CardContent>
+      </Card>
     );
   };
 
@@ -305,7 +482,7 @@ export default function Assignments() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Search assignments..."
+            placeholder="Search assignments and calendar tasks..."
             className="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm transition-all shadow-sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -355,39 +532,80 @@ export default function Assignments() {
             Loading assignments...
           </p>
         </div>
-      ) : filteredAssignments.length === 0 ? (
+      ) : assignments.length === 0 && calendarTasks.length === 0 ? (
         <div className="text-center py-16 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
           <p className="text-slate-500 font-medium">
-            {assignments.length === 0
-              ? "No assignments yet. Time to relax or create one!"
-              : "No assignments match your filters."}
+            No assignments or calendar tasks yet. Time to relax or create one!
           </p>
         </div>
       ) : (
-        <div className="space-y-4 mt-4">
-          {renderAssignmentGroup(
-            "Overdue",
-            "Overdue",
-            "text-red-700",
-            "bg-red-500",
-          )}
-          {renderAssignmentGroup(
-            "In Progress",
-            "In Progress",
-            "text-blue-700",
-            "bg-blue-500",
-          )}
-          {renderAssignmentGroup(
-            "Completed",
-            "Completed",
-            "text-emerald-700",
-            "bg-emerald-500",
-          )}
-          {renderAssignmentGroup(
-            "Archived",
-            "Archived",
-            "text-slate-700",
-            "bg-slate-400",
+        <div className="space-y-10 mt-4">
+          <div className="space-y-4">
+            {filteredAssignments.length === 0 ? (
+              <div className="text-center py-12 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                <p className="text-slate-500 font-medium">
+                  No assignments match your filters.
+                </p>
+              </div>
+            ) : (
+              <>
+                {renderAssignmentGroup(
+                  "Overdue",
+                  "Overdue",
+                  "text-red-700",
+                  "bg-red-500",
+                )}
+                {renderAssignmentGroup(
+                  "In Progress",
+                  "In Progress",
+                  "text-blue-700",
+                  "bg-blue-500",
+                )}
+                {renderAssignmentGroup(
+                  "Completed",
+                  "Completed",
+                  "text-emerald-700",
+                  "bg-emerald-500",
+                  true,
+                )}
+                {renderAssignmentGroup(
+                  "Archived",
+                  "Archived",
+                  "text-slate-700",
+                  "bg-slate-400",
+                  true,
+                )}
+              </>
+            )}
+          </div>
+
+          {calendarTasks.length > 0 && (
+            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="flex items-center gap-2">
+                <div className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
+                <h2 className="text-lg font-bold text-indigo-700">
+                  Calendar Tasks
+                </h2>
+                <Badge
+                  variant="secondary"
+                  className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                >
+                  {filteredCalendarTasks.length}
+                </Badge>
+              </div>
+
+              {filteredCalendarTasks.length === 0 ? (
+                <div className="text-center py-12 bg-indigo-50/40 rounded-2xl border border-dashed border-indigo-100">
+                  <p className="text-slate-500 font-medium">
+                    No calendar tasks match your search.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredCalendarTasks.map(renderCalendarTaskCard)}
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -404,7 +622,6 @@ export default function Assignments() {
               <button
                 onClick={() => {
                   setOpen(false);
-                  setManualDeadline("");
                   setError("");
                 }}
                 className="text-slate-400 hover:text-slate-600 transition-colors"
@@ -515,26 +732,6 @@ export default function Assignments() {
                       </label>
                     </div>
                   )}
-                </div>
-
-                {/* ── Deadline picker (NEW) ── */}
-                <div className="mx-4 mb-2 mt-4 bg-white border border-slate-200 rounded-xl p-3 shadow-sm flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-blue-500" />
-                    <span className="text-xs font-bold text-slate-700 uppercase tracking-tight">
-                      Assignment Deadline
-                    </span>
-                  </div>
-                  <input
-                    type="date"
-                    className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer"
-                    value={manualDeadline}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setManualDeadline(val);
-                      if (aiData) setAiData({ ...aiData, deadline: val });
-                    }}
-                  />
                 </div>
 
                 {/* ── Work Hours Divider + Picker ── */}
@@ -651,7 +848,6 @@ export default function Assignments() {
                     </div>
                   </div>
 
-                  {/* Quick Stats */}
                   {/* Quick Stats & Deadline Picker */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
                     <div className="text-center md:text-left">
@@ -687,7 +883,6 @@ export default function Assignments() {
                         value={aiData.deadline || ""}
                         onChange={(e) => {
                           const val = e.target.value;
-                          setManualDeadline(val);
                           setAiData({ ...aiData, deadline: val });
                         }}
                       />
@@ -770,7 +965,7 @@ export default function Assignments() {
                   {aiData && (
                     <button
                       onClick={saveAssignment}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-lg font-medium shadow-lg shadow-emerald-200 transition-all active:scale-95"
+                      className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg font-medium shadow-lg shadow-blue-200 transition-all active:scale-95"
                     >
                       Save Assignment
                     </button>

@@ -16,9 +16,9 @@ import Calendar from "./pages/Calendar";
 import Groups from "./pages/Groups";
 import GroupDetail from "./pages/GroupDetail";
 import JoinGroup from "./pages/JoinGroup";
-import SkillsAnalysisDashboard from "./pages/SkillsAnalysisDashboard";
 import Profile from "./pages/Profile";
 import PriorityDashboard from "./pages/SmartPriority";
+import Analytics from "./pages/Analytics";
 
 import Assignments from "./pages/assignments/Assignments";
 import AssignmentDetails from "./pages/assignments/AssignmentDetails";
@@ -26,6 +26,7 @@ import EditAssignment from "./pages/assignments/EditAssignment";
 
 import StudyMaterialsList from "./pages/StudyMaterials/StudyMaterialsList";
 import FlashcardView from "./pages/StudyMaterials/FlashcardView";
+import SharedFlashcardView from "./pages/StudyMaterials/SharedFlashcardView";
 
 function App() {
   const { user, loading } = useAuth();
@@ -59,12 +60,9 @@ function App() {
 
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/smart-priority" element={<PriorityDashboard />} />
+          <Route path="/analytics" element={<Analytics />} />
           <Route path="/groups" element={<Groups />} />
           <Route path="/groups/:id" element={<GroupDetail />} />
-          <Route
-            path="/skills-analysis"
-            element={<SkillsAnalysisDashboard />}
-          />
           <Route path="/study-materials" element={<StudyMaterialsList />} />
           <Route path="/study-materials/:id" element={<FlashcardView />} />
           <Route path="/profile" element={<Profile />} />
@@ -72,6 +70,9 @@ function App() {
 
         {/* Guest Join Flow */}
         <Route path="/join/:code" element={<JoinGroup />} />
+
+        {/* Public Shared Flashcards (QR Code) */}
+        <Route path="/shared/flashcards/:id" element={<SharedFlashcardView />} />
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

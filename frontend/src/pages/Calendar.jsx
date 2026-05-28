@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   Check,
@@ -36,6 +37,17 @@ const ItemTypes = {
 
 const getTodayDateKey = () => toDateKey(new Date());
 
+const getAssignmentDeadlineKey = (deadline) => {
+  if (!deadline) return "";
+
+  if (typeof deadline === "string") {
+    const matchedDate = deadline.match(/^\d{4}-\d{2}-\d{2}/);
+    if (matchedDate) return matchedDate[0];
+  }
+
+  return toDateKey(deadline);
+};
+
 const getDefaultFormData = (dateValue) => ({
   title: "",
   date: toDateKey(dateValue),
@@ -48,7 +60,37 @@ const getDefaultFormData = (dateValue) => ({
 
 const isValidTime = (time) => /^([01]\d|2[0-3]):([0-5]\d)$/.test(time);
 
+const getTaskDisplayHours = (task) =>
+  task.isIntegrated
+    ? Number(task.totalEstimatedHours) || 0
+    : Number(task.estimatedHours) || 0;
+
+const getTaskProgressPercent = (task) => {
+  if (!task.isIntegrated) return null;
+
+  const totalSubtasks = Number(task.subtaskCount) || 0;
+  const completedSubtasks = Number(task.completedSubtasks) || 0;
+
+  if (totalSubtasks <= 0) return 0;
+  return Math.floor((completedSubtasks / totalSubtasks) * 100);
+};
+
+const getTaskProgressLabel = (task) => {
+  if (!task.isIntegrated) return "";
+
+  const totalSubtasks = Number(task.subtaskCount) || 0;
+  const completedSubtasks = Number(task.completedSubtasks) || 0;
+
+  return `${completedSubtasks}/${totalSubtasks} subtasks`;
+};
+
+const isTaskCompleted = (task) =>
+  task.isIntegrated
+    ? task.assignmentStatus === "Completed" || task.assignmentStatus === "Archived"
+    : task.status === "Done";
+
 const Calendar = () => {
+  const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [view, setView] = useState("month"); // "month", "week", "day"
@@ -67,9 +109,11 @@ const Calendar = () => {
   const fetchTasks = async () => {
     try {
       setLoading(true);
-      
-      // FETCHING ONLY CALENDAR TASKS FOR NOW (SYNC DISABLED)
-      const calendarData = await calendarApi.getTasks();
+
+      const [calendarData, assignmentData] = await Promise.all([
+        calendarApi.getTasks(),
+        assignmentApi.getAssignments().catch(() => []),
+      ]);
 
       const mappedCalendarTasks = calendarData.map((t) => ({
         ...t,
@@ -80,23 +124,27 @@ const Calendar = () => {
         weight: getTypeWeight(t.type),
       }));
 
-      /*
-      const assignmentData = await assignmentApi.getAssignments().catch(() => []); 
-      const mappedAssignments = assignmentData.map((a) => ({
-        id: `a-${a._id}`,
-        title: `[ASGN] ${a.title}`,
-        date: toDateKey(a.deadline),
-        time: "23:59",
-        type: "deadline",
-        status: a.status || "Pending",
-        estimatedHours: 0,
-        color: "bg-rose-600",
-        isIntegrated: true,
-      }));
-      setTasks([...mappedCalendarTasks, ...mappedAssignments]);
-      */
+      const mappedAssignments = assignmentData
+        .filter((assignment) => getAssignmentDeadlineKey(assignment.deadline))
+        .map((a) => ({
+          id: `a-${a._id}`,
+          assignmentId: a._id,
+          title: a.title,
+          date: getAssignmentDeadlineKey(a.deadline),
+          time: "",
+          type: "deadline",
+          status: a.status === "Completed" ? "Done" : "Pending",
+          assignmentStatus: a.status || "Active",
+          estimatedHours: 0,
+          totalEstimatedHours: Number(a.totalEstimatedHours) || 0,
+          subtaskCount: Number(a.subtaskCount) || 0,
+          completedSubtasks: Number(a.completed) || 0,
+          color: "bg-rose-600",
+          weight: getTypeWeight("deadline"),
+          isIntegrated: true,
+        }));
 
-      setTasks(mappedCalendarTasks);
+      setTasks([...mappedCalendarTasks, ...mappedAssignments]);
     } catch (error) {
       console.error("Error fetching tasks:", error);
       setFormBannerError("Failed to load tasks from server.");
@@ -310,6 +358,15 @@ const Calendar = () => {
     setSelectedDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), day));
   };
 
+  const handleTaskClick = (task) => {
+    if (task.isIntegrated && task.assignmentId) {
+      navigate(`/assignments/${task.assignmentId}`);
+      return;
+    }
+
+    openEditModal(task);
+  };
+
   const moveTask = async (task, targetDateKey) => {
     if (task.isIntegrated) {
       setToast({ message: "CANNOT MOVE INTEGRATED ASSIGNMENTS.", type: "error" });
@@ -345,10 +402,21 @@ const Calendar = () => {
     const [{ isDragging }, drag] = useDrag(() => ({
       type: ItemTypes.TASK,
       item: task,
+      canDrag: !task.isIntegrated,
       collect: (monitor) => ({
         isDragging: !!monitor.isDragging(),
       }),
     }), [task]);
+
+    const progressPercent = getTaskProgressPercent(task);
+    const displayHours = getTaskDisplayHours(task);
+    const showIntegratedProgress = task.isIntegrated;
+    const showTime = !task.isIntegrated && task.time;
+    const interactionClass = task.isIntegrated
+      ? "cursor-pointer"
+      : isDragging
+        ? "cursor-grabbing"
+        : "cursor-grab";
 
     // --- MONTH VIEW: compact coloured pill ---
     if (variant === "month") {
@@ -357,10 +425,18 @@ const Calendar = () => {
           ref={drag}
           onClick={(e) => { e.stopPropagation(); onClick && onClick(); }}
           title={task.title}
-          className={`${task.color} text-white rounded px-1.5 py-px flex items-center gap-1 min-w-0 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:brightness-110 transition-all`}
+          className={`${task.color} text-white rounded px-1.5 py-1 min-w-0 w-full ${isDragging ? "opacity-50" : ""} ${interactionClass} hover:brightness-110 transition-all`}
         >
-          <span className="text-[9px] font-bold truncate leading-none flex-1">{task.title}</span>
-          {task.isIntegrated && <span className="text-[7px] font-black bg-white/30 px-1 rounded shrink-0">SYNC</span>}
+          <div className="flex items-center gap-1 min-w-0 w-full">
+            <span className="text-[9px] font-bold truncate leading-none flex-1">{task.title}</span>
+            {task.isIntegrated && <span className="text-[7px] font-black bg-white/30 px-1 rounded shrink-0">SYNC</span>}
+          </div>
+          {task.isIntegrated && (
+            <div className="mt-1 flex items-center gap-1 text-[7px] font-black text-white/90">
+              <span className="bg-black/20 px-1 py-px rounded shrink-0">{progressPercent}%</span>
+              {displayHours > 0 && <span className="bg-black/20 px-1 py-px rounded shrink-0">{displayHours}h</span>}
+            </div>
+          )}
         </div>
       );
     }
@@ -372,15 +448,25 @@ const Calendar = () => {
           ref={drag}
           onClick={onClick}
           title={task.title}
-          className={`${task.color} text-white rounded-xl p-2.5 flex flex-col gap-1 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:brightness-110 transition-all shadow-sm`}
+          className={`${task.color} text-white rounded-xl p-2.5 flex flex-col gap-1 w-full ${isDragging ? "opacity-50" : ""} ${interactionClass} hover:brightness-110 transition-all shadow-sm`}
         >
-          {task.time && <p className="text-[9px] font-black opacity-80 uppercase tracking-widest">{task.time}</p>}
+          {showTime && <p className="text-[9px] font-black opacity-80 uppercase tracking-widest">{task.time}</p>}
           <p className="text-xs font-bold truncate leading-tight">{task.title}</p>
           <div className="flex items-center gap-1 flex-wrap">
             <span className="text-[7px] font-black bg-black/20 px-1.5 py-0.5 rounded uppercase tracking-wide">{task.type}</span>
-            {task.estimatedHours && <span className="text-[7px] font-black bg-black/20 px-1.5 py-0.5 rounded">{task.estimatedHours}h</span>}
+            {displayHours > 0 && <span className="text-[7px] font-black bg-black/20 px-1.5 py-0.5 rounded">{displayHours}h</span>}
             {task.isIntegrated && <span className="text-[7px] font-black bg-white/30 px-1 rounded">SYNC</span>}
           </div>
+          {showIntegratedProgress && (
+            <div className="mt-1.5 space-y-1">
+              <div className="flex items-center justify-between text-[8px] font-black uppercase tracking-wider text-white/85">
+                <span>Progress</span>
+                <span>{progressPercent}%</span>
+              </div>
+              <Progress value={progressPercent} className="h-1 bg-white/20 [&>div]:bg-white" />
+              <p className="text-[8px] font-bold text-white/80">{getTaskProgressLabel(task)}</p>
+            </div>
+          )}
         </div>
       );
     }
@@ -392,22 +478,40 @@ const Calendar = () => {
           ref={drag}
           onClick={onClick}
           title={task.title}
-          className={`group/task ${task.color} text-white rounded-2xl p-4 flex items-center gap-4 w-full ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"} hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 shadow-lg border border-white/10`}
+          className={`group/task ${task.color} text-white rounded-2xl p-4 flex items-center gap-4 w-full ${isDragging ? "opacity-50" : ""} ${interactionClass} hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 shadow-lg border border-white/10`}
         >
-          <div className="bg-black/20 rounded-xl p-3 flex flex-col items-center justify-center shrink-0 min-w-[52px]">
-            <span className="text-sm font-black leading-none">{task.time ? task.time.split(":")[0] : "--"}</span>
-            <span className="text-[9px] font-bold opacity-70">{task.time ? `:${task.time.split(":")[1]}` : "--"}</span>
-          </div>
+          {showTime ? (
+            <div className="bg-black/20 rounded-xl p-3 flex flex-col items-center justify-center shrink-0 min-w-[52px]">
+              <span className="text-sm font-black leading-none">{task.time.split(":")[0]}</span>
+              <span className="text-[9px] font-bold opacity-70">:{task.time.split(":")[1]}</span>
+            </div>
+          ) : (
+            <div className="bg-black/20 rounded-xl p-3 flex flex-col items-center justify-center shrink-0 min-w-[74px]">
+              <span className="text-[8px] font-black uppercase tracking-[0.18em] opacity-70">All Day</span>
+              <span className="text-[10px] font-black">AI Sync</span>
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <p className="text-sm font-black leading-tight truncate">{task.title}</p>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <span className="bg-black/20 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">{task.type}</span>
-              {task.estimatedHours && <span className="bg-black/20 px-2 py-0.5 rounded-md text-[9px] font-black">{task.estimatedHours}h</span>}
-              {task.status === "Done" && <span className="bg-emerald-500/30 border border-emerald-300/30 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">DONE</span>}
+              {displayHours > 0 && <span className="bg-black/20 px-2 py-0.5 rounded-md text-[9px] font-black">{displayHours}h</span>}
+              {isTaskCompleted(task) && <span className="bg-emerald-500/30 border border-emerald-300/30 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">DONE</span>}
+              {task.isIntegrated && <span className="bg-white/20 px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest">DETAILS</span>}
             </div>
+            {showIntegratedProgress && (
+              <div className="mt-3 space-y-1.5">
+                <div className="flex items-center justify-between text-[9px] font-black uppercase tracking-wider text-white/85">
+                  <span>Progress</span>
+                  <span>{progressPercent}%</span>
+                </div>
+                <Progress value={progressPercent} className="h-1.5 bg-white/20 [&>div]:bg-white" />
+                <p className="text-[9px] font-bold text-white/80">{getTaskProgressLabel(task)}</p>
+              </div>
+            )}
           </div>
           <div className="bg-white/20 p-2 rounded-xl opacity-0 group-hover/task:opacity-100 transition-opacity shrink-0">
-            <Pencil size={13} />
+            {task.isIntegrated ? <Target size={13} /> : <Pencil size={13} />}
           </div>
         </div>
       );
@@ -419,19 +523,29 @@ const Calendar = () => {
         ref={drag}
         onClick={onClick}
         title={task.title}
-        className={`${className} ${isDragging ? "opacity-50 cursor-grabbing" : "cursor-grab"}`}
+        className={`${className} ${isDragging ? "opacity-50" : ""} ${interactionClass}`}
       >
         <div className="flex justify-between items-start mb-3">
           <div className={`px-3 py-1 rounded-lg text-[8px] font-black text-white uppercase tracking-widest ${task.color}`}>{task.type}</div>
-          <button className="text-slate-300 hover:text-indigo-600 transition-colors p-1" onClick={(e) => { e.stopPropagation(); onClick && onClick(); }}><Pencil size={13} /></button>
+          <button className="text-slate-300 hover:text-indigo-600 transition-colors p-1" onClick={(e) => { e.stopPropagation(); onClick && onClick(); }}>{task.isIntegrated ? <Target size={13} /> : <Pencil size={13} />}</button>
         </div>
         <h4 className="font-black text-slate-800 text-sm leading-snug mb-3">{task.title}</h4>
         <div className="flex items-center gap-4 text-slate-400 text-[10px] font-bold">
-          {task.time && <div className="flex items-center gap-1.5"><div className="p-1 bg-slate-100 rounded-md"><Clock size={11} /></div>{task.time}</div>}
-          {task.estimatedHours && <div className="flex items-center gap-1.5"><div className="p-1 bg-slate-100 rounded-md"><BarChart2 size={11} /></div>{task.estimatedHours}h</div>}
+          {showTime && <div className="flex items-center gap-1.5"><div className="p-1 bg-slate-100 rounded-md"><Clock size={11} /></div>{formatTaskTime(task.time)}</div>}
+          {displayHours > 0 && <div className="flex items-center gap-1.5"><div className="p-1 bg-slate-100 rounded-md"><BarChart2 size={11} /></div>{displayHours}h</div>}
         </div>
-        {task.status === "Done" && <div className="mt-2.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full font-bold"><Check size={10} /> Completed</div>}
-        {task.isIntegrated && <div className="mt-2 inline-flex items-center gap-1 text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-full font-bold ml-1">SYNCED</div>}
+        {showIntegratedProgress && (
+          <div className="mt-3 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-500">
+              <span>Progress</span>
+              <span className="text-indigo-600">{progressPercent}%</span>
+            </div>
+            <Progress value={progressPercent} className="h-1.5 bg-slate-100 [&>div]:bg-indigo-600" />
+            <p className="text-[10px] font-semibold text-slate-400">{getTaskProgressLabel(task)}</p>
+          </div>
+        )}
+        {isTaskCompleted(task) && <div className="mt-2.5 inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full font-bold"><Check size={10} /> Completed</div>}
+        {task.isIntegrated && <div className="mt-2 inline-flex items-center gap-1 text-[9px] text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-full font-bold ml-1">SYNCED • OPEN DETAILS</div>}
       </div>
     );
   };
@@ -478,7 +592,7 @@ const Calendar = () => {
               key={task.id}
               task={task}
               variant="month"
-              onClick={() => openEditModal(task)}
+              onClick={() => handleTaskClick(task)}
             />
           ))}
           {hiddenCount > 0 && (
@@ -551,7 +665,7 @@ const Calendar = () => {
                   key={task.id}
                   task={task}
                   variant="week"
-                  onClick={() => openEditModal(task)}
+                  onClick={() => handleTaskClick(task)}
                 />
               ))}
               <button onClick={() => openAddModal(dateObj)} className="w-full py-2 border-2 border-dashed border-slate-100 rounded-lg text-slate-300 hover:border-indigo-200 hover:text-indigo-300 transition-all flex justify-center items-center opacity-0 group-hover:opacity-100"><Plus size={14} /></button>
@@ -567,6 +681,8 @@ const Calendar = () => {
 
   const renderDayView = () => {
     const dayTasks = tasksByDate[toDateKey(selectedDate)] || [];
+    const allDayTasks = dayTasks.filter((task) => !task.time);
+    const timedTasks = dayTasks.filter((task) => task.time);
     const hours = Array.from({ length: 24 }, (_, i) => i);
 
     const DroppableHour = ({ hour, children }) => {
@@ -597,15 +713,33 @@ const Calendar = () => {
           </div>
           <div className="bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-tighter">{dayTasks.length} Scheduled</div>
         </div>
-        <div className="relative">
-          {hours.map((hour) => (
-            <DroppableHour key={hour} hour={hour}>
-              {dayTasks.filter((t) => parseInt(t.time?.split(":")[0] || "0") === hour).map((task) => (
+        {allDayTasks.length > 0 && (
+          <div className="p-4 border-b border-slate-200/70 bg-white/60">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">All-Day Assignments</h4>
+              <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-600">{allDayTasks.length}</span>
+            </div>
+            <div className="space-y-2">
+              {allDayTasks.map((task) => (
                 <DraggableTask
                   key={task.id}
                   task={task}
                   variant="day"
-                  onClick={() => openEditModal(task)}
+                  onClick={() => handleTaskClick(task)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="relative">
+          {hours.map((hour) => (
+            <DroppableHour key={hour} hour={hour}>
+              {timedTasks.filter((t) => parseInt(t.time?.split(":")[0] || "0") === hour).map((task) => (
+                <DraggableTask
+                  key={task.id}
+                  task={task}
+                  variant="day"
+                  onClick={() => handleTaskClick(task)}
                 />
               ))}
             </DroppableHour>
@@ -814,7 +948,7 @@ const Calendar = () => {
                   key={task.id}
                   task={task}
                   variant="panel"
-                  onClick={() => openEditModal(task)}
+                  onClick={() => handleTaskClick(task)}
                   className="p-4 bg-white/90 backdrop-blur-sm border border-slate-100 rounded-2xl shadow-md shadow-indigo-50/50 hover:shadow-xl hover:shadow-indigo-100/40 hover:-translate-y-0.5 transition-all duration-300 relative group"
                 />
               ))

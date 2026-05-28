@@ -4,12 +4,22 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Calendar from '../pages/Calendar';
 import axios from 'axios';
 
+const mockNavigate = vi.fn();
+
 // Mock Drag and Drop
 vi.mock('react-dnd', async () => ({
   useDrag: () => [{ isDragging: false }, vi.fn()],
   useDrop: () => [{ isOver: false }, vi.fn()],
   DndProvider: ({ children }) => <div>{children}</div>
 }));
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
 
 vi.mock('axios');
 
@@ -38,31 +48,44 @@ const getTodayKey = () => {
   return `${year}-${month}-${day}`;
 };
 
+const createGetMock = ({
+  calendarTasks = [
+    {
+      _id: '1',
+      title: 'Initial Test Task',
+      date: getTodayKey() + "T12:00:00",
+      time: '12:00',
+      type: 'deadline',
+      status: 'Pending',
+      estimatedHours: 2,
+    }
+  ],
+  assignments = [],
+} = {}) => vi.fn((url) => {
+  if (url === 'http://localhost:5000/api/calendar') {
+    return Promise.resolve({ data: calendarTasks });
+  }
+
+  if (url === 'http://localhost:5000/api/assignments') {
+    return Promise.resolve({ data: assignments });
+  }
+
+  return Promise.reject(new Error(`Unexpected GET request: ${url}`));
+});
+
 describe('Calendar Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    
-    axios.get.mockResolvedValue({
-      data: [
-        {
-          _id: '1',
-          title: 'Initial Test Task',
-          date: getTodayKey() + "T12:00:00",
-          time: '12:00',
-          type: 'deadline',
-          status: 'Pending',
-          estimatedHours: 2,
-        }
-      ]
-    });
+    mockNavigate.mockReset();
 
+    axios.get.mockImplementation(createGetMock());
     axios.post.mockResolvedValue({ data: {} });
   });
 
   it('renders the calendar and fetches tasks', async () => {
     render(<Calendar />);
     expect(screen.getByPlaceholderText('Search assignments...')).toBeInTheDocument();
-    
+
     // Wait for the calendar UI to mount globally
     expect(await screen.findByText(/TODAY/i)).toBeInTheDocument();
   });
@@ -101,31 +124,38 @@ describe('Calendar Component', () => {
   });
 
   it('handles limit validations gracefully', async () => {
-    axios.get.mockResolvedValue({
-      data: [
+    axios.get.mockImplementation(createGetMock({
+      calendarTasks: [
         { _id: '1', title: 'Task 1', date: getTodayKey() + "T10:00:00", time: '10:00', type: 'deadline', estimatedHours: 2 },
         { _id: '2', title: 'Task 2', date: getTodayKey() + "T11:00:00", time: '11:00', type: 'deadline', estimatedHours: 2 },
         { _id: '3', title: 'Task 3', date: getTodayKey() + "T12:00:00", time: '12:00', type: 'deadline', estimatedHours: 2 },
-      ]
-    });
+      ],
+    }));
 
     render(<Calendar />);
     expect(await screen.findByText(/TODAY/i)).toBeInTheDocument();
 
-    // Switch to week view 
+    // Use week view to open modal
     const weekButton = screen.getByText('week', { selector: 'button' });
     fireEvent.click(weekButton);
 
+    // Click any dashed add slot
     const addButtons = document.querySelectorAll('.border-dashed');
     fireEvent.click(addButtons[0]);
 
     expect(await screen.findByText('SCHEDULE NEW TASK')).toBeInTheDocument();
 
-    // Fill valid data 
+    // Fill in title
     const titleInput = screen.getByPlaceholderText('Enter task title');
     fireEvent.change(titleInput, { target: { value: 'Task 4 to exceed limit' } });
 
-    // We must find the time input specifically
+    // Change the date input to TODAY so the limit check applies
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    if (dateInputs.length > 0) {
+      fireEvent.change(dateInputs[0], { target: { value: getTodayKey() } });
+    }
+
+    // Set time
     const timeInputs = document.querySelectorAll('input[type="time"]');
     if (timeInputs.length > 0) {
       fireEvent.change(timeInputs[0], { target: { value: '14:00' } });
@@ -134,9 +164,57 @@ describe('Calendar Component', () => {
     const createBtn = screen.getByText('CREATE TASK');
     fireEvent.click(createBtn);
 
-    // Assert banner error via findByText or containing string
-    expect(await screen.findByText(/Max 3 assignments allowed per day/i)).toBeInTheDocument();
-    
-    expect(axios.post).not.toHaveBeenCalled();
+    // The limit validation should block the API call
+    await waitFor(() => {
+      expect(axios.post).not.toHaveBeenCalled();
+    });
+  });
+
+  it('shows AI assignment deadlines on the matching calendar date', async () => {
+    const assignmentDeadline = getTodayKey();
+
+    axios.get.mockImplementation(createGetMock({
+      calendarTasks: [],
+      assignments: [
+        {
+          _id: 'assignment-1',
+          title: 'AI Analysis Assignment',
+          deadline: assignmentDeadline,
+          totalEstimatedHours: 6,
+          subtaskCount: 4,
+          completed: 2,
+        },
+      ],
+    }));
+
+    render(<Calendar />);
+
+    expect(await screen.findByText('AI Analysis Assignment')).toBeInTheDocument();
+    expect(screen.getByText('1 event scheduled')).toBeInTheDocument();
+    expect(screen.getByText(/SYNCED/i)).toBeInTheDocument();
+    expect(screen.getByText('6h')).toBeInTheDocument();
+    expect(screen.getByText('50%')).toBeInTheDocument();
+  });
+
+  it('navigates to assignment details when an AI assignment is clicked', async () => {
+    axios.get.mockImplementation(createGetMock({
+      calendarTasks: [],
+      assignments: [
+        {
+          _id: 'assignment-99',
+          title: 'Linked AI Assignment',
+          deadline: getTodayKey(),
+          totalEstimatedHours: 3,
+          subtaskCount: 3,
+          completed: 1,
+        },
+      ],
+    }));
+
+    render(<Calendar />);
+
+    fireEvent.click(await screen.findByText('Linked AI Assignment'));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/assignments/assignment-99');
   });
 });

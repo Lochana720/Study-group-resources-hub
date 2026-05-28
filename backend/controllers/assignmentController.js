@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import fs from "fs";
 import Assignment from "../models/Assignment.js";
 import Subtask from "../models/Subtask.js";
+import CalendarTask from "../models/CalendarTask.js";
 import { generateBreakdown } from "../services/groqService.js";
 import { extractTextHybrid } from "../utils/extractTextHybrid.js";
 
@@ -169,6 +170,7 @@ export const getAssignments = async (req, res) => {
           course: 1,
           deadline: 1,
           status: 1,
+          totalEstimatedHours: 1,
           createdAt: 1,
           subtaskCount: { $size: "$subtasks" },
           completed: {
@@ -288,6 +290,7 @@ export const updateAssignment = async (req, res) => {
       title,
       course,
       deadline,
+      status,
       subtasks,
       aiDescription,
       totalEstimatedHours,
@@ -303,6 +306,7 @@ export const updateAssignment = async (req, res) => {
     if (title) assignment.title = title;
     if (course) assignment.course = course;
     if (deadline !== undefined) assignment.deadline = deadline;
+    if (status !== undefined) assignment.status = status;
     if (aiDescription !== undefined) assignment.aiDescription = aiDescription;
     if (totalEstimatedHours !== undefined)
       assignment.totalEstimatedHours = totalEstimatedHours;
@@ -362,5 +366,154 @@ export const updateAssignment = async (req, res) => {
   } catch (error) {
     console.error("Update assignment error:", error);
     res.status(500).json({ message: "Server error" });
+  }
+};
+
+/**
+ * GET /api/assignments/analytics/summary
+ * Fetch analytics summary for the current user
+ */
+export const getAssignmentStats = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // 1. Get assignments and their subtasks
+    const assignments = await Assignment.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+      {
+        $lookup: {
+          from: "subtasks",
+          localField: "_id",
+          foreignField: "assignmentId",
+          as: "subtasks",
+        },
+      },
+    ]);
+
+    // 2. Get Calendar Tasks
+    const calendarTasks = await CalendarTask.find({ userId });
+
+    const now = new Date();
+    const oneWeekAgo = new Date();
+    oneWeekAgo.setDate(now.getDate() - 7);
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setDate(now.getDate() - 30);
+
+    const stats = {
+      totalTasks: 0,
+      thisWeek: {
+        total: 0,
+        completed: 0
+      },
+      thisMonth: {
+        total: 0,
+        completed: 0
+      },
+      courseBreakdown: {},
+      typeBreakdown: {
+        assignment: 0,
+        deadline: 0,
+        lab: 0,
+        meeting: 0,
+        exam: 0,
+        other: 0
+      },
+      completionRate: {
+        completed: 0,
+        pending: 0
+      }
+    };
+
+    // Process Assignments and Subtasks
+    assignments.forEach(a => {
+      // Course breakdown
+      stats.courseBreakdown[a.course] = (stats.courseBreakdown[a.course] || 0) + 1;
+      
+      // Every assignment counts as an 'assignment' type
+      stats.typeBreakdown.assignment++;
+
+      if (a.subtasks.length > 0) {
+        a.subtasks.forEach(s => {
+          stats.totalTasks++;
+          
+          const createdDate = new Date(s.createdAt);
+
+          if (createdDate >= oneWeekAgo) {
+            stats.thisWeek.total++;
+            if (s.completed) stats.thisWeek.completed++;
+          }
+
+          if (createdDate >= oneMonthAgo) {
+            stats.thisMonth.total++;
+            if (s.completed) stats.thisMonth.completed++;
+          }
+
+          if (s.completed) {
+            stats.completionRate.completed++;
+          } else {
+            stats.completionRate.pending++;
+          }
+        });
+      } else {
+        // If assignment has no subtasks, count it as one task
+        stats.totalTasks++;
+        const createdDate = new Date(a.createdAt);
+        if (createdDate >= oneWeekAgo) {
+          stats.thisWeek.total++;
+          if (a.status === 'Completed') stats.thisWeek.completed++;
+        }
+        if (createdDate >= oneMonthAgo) {
+          stats.thisMonth.total++;
+          if (a.status === 'Completed') stats.thisMonth.completed++; 
+        }
+        
+        if (a.status === 'Completed') stats.completionRate.completed++;
+        else stats.completionRate.pending++;
+      }
+    });
+
+    // Process Calendar Tasks
+    calendarTasks.forEach(t => {
+      stats.totalTasks++;
+      
+      // Type breakdown
+      if (stats.typeBreakdown[t.type] !== undefined) {
+        stats.typeBreakdown[t.type]++;
+      } else {
+        stats.typeBreakdown.other++;
+      }
+
+      const taskDate = new Date(t.date);
+
+      if (taskDate >= oneWeekAgo && taskDate <= now) {
+         // This is technically 'past week', but usually analytics show 'tasks handled recently'
+         // or 'tasks scheduled for this period'. 
+         // Let's use the task date for 'this week/month' logic if it fits.
+      }
+      
+      // Use createdAt for 'created this period' or date for 'scheduled this period'?
+      // User asked for "Total tasks this week/month". 
+      // Usually signifies activity. Let's use createdAt for consistency with assignments.
+      const createdDate = new Date(t.createdAt);
+      if (createdDate >= oneWeekAgo) {
+        stats.thisWeek.total++;
+        if (t.status === 'Done') stats.thisWeek.completed++;
+      }
+      if (createdDate >= oneMonthAgo) {
+        stats.thisMonth.total++;
+        if (t.status === 'Done') stats.thisMonth.completed++;
+      }
+
+      if (t.status === 'Done') {
+        stats.completionRate.completed++;
+      } else {
+        stats.completionRate.pending++;
+      }
+    });
+
+    res.json(stats);
+  } catch (error) {
+    console.error("Get Analytics Error:", error);
+    res.status(500).json({ message: "Failed to fetch analytics" });
   }
 };

@@ -1,23 +1,27 @@
 /**
  * AI Assignment Chatbot Controller
- * Handles chatbot guidance requests
+ * Handles chatbot guidance requests with deep integration into UniTask data
  */
 
 import { getGuidanceResponse, getAvailableTopics } from "../services/chatbotGuideService.js";
-import axios from "axios";
+import Groq from "groq-sdk";
 import dotenv from "dotenv";
+import Assignment from "../models/Assignment.js";
 
 dotenv.config();
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY,
+});
 
 /**
  * POST /chatbot/ai-message
- * Get AI-powered response using Groq LLM
+ * Get AI-powered response with real UniTask integration
  */
 export const getAIMessage = async (req, res) => {
   try {
     const { message, context = "general", history = [] } = req.body;
+    const userId = req.user?.id;
 
     if (!message) {
       return res.status(400).json({
@@ -26,39 +30,57 @@ export const getAIMessage = async (req, res) => {
       });
     }
 
-    const systemPrompt = `You are a helpful academic assistant in a task management application.
-You help students with assignments, deadlines, priorities, and skill development.
+    // 🔥 INTEGRATION: Fetch user's active assignments to give the AI context
+    let userContext = "";
+    if (userId) {
+      const activeAssignments = await Assignment.find({ userId, status: "Active" })
+        .limit(5)
+        .select("title course deadline status");
+      
+      if (activeAssignments.length > 0) {
+        userContext = `\nUSER'S CURRENT ASSIGNMENTS:\n${activeAssignments.map(a => 
+          `- ${a.title} (${a.course}) ${a.deadline ? "| Due: " + a.deadline.toDateString() : ""}`
+        ).join("\n")}`;
+      } else {
+        userContext = "\nUser has no active assignments currently.";
+      }
+    }
+
+    const systemPrompt = `You are "UniTask AI", a premium academic assistant for the UniTask platform.
+Your goal is to help students manage their study life efficiently.
+
+PLATFORM FEATURES YOU SUPPORT:
+- Dashboard: Overview of progress and deadlines.
+- Assignments: AI Breakdown into subtasks.
+- Calendar: 8-hour daily limit rule.
+- Smart Priority: Scoring system (0-100).
+- Skills: Time Management, Research, Technical, Communication.
+- Study Materials: AI Flashcards.
+
+USER STATS & CONTEXT:${userContext}
 CURRENT PAGE CONTEXT: ${context}
 
-Be concise (2-4 sentences), helpful, and use relevant emojis. Suggest specific actions when relevant.
-Examples of page contexts: dashboard, assignments, calendar, priority, groups, skills, study, general.`;
+TONE & STYLE:
+- Professional, encouraging, and concise (3-4 sentences).
+- Use relevant emojis (📚, 🎯, ✨).
+- If the user asks about their tasks, reference the specific assignments listed above.
+- Always recommend using the "AI Breakdown" or "Smart Priority" tools for better planning.`;
 
-    const messages = [
-      { role: "system", content: systemPrompt },
-      ...history.slice(-4).map(msg => ({
-        role: msg.role === "user" ? "user" : "assistant",
-        content: msg.content
-      })),
-      { role: "user", content: message },
-    ];
+    const chatCompletion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...history.slice(-6).map(msg => ({
+          role: msg.role === "user" ? "user" : "assistant",
+          content: msg.content
+        })),
+        { role: "user", content: message },
+      ],
+      temperature: 0.7,
+      max_tokens: 400,
+    });
 
-    const response = await axios.post(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        model: "llama-3.3-70b-versatile",
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 300,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${GROQ_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    const aiResponse = response.data.choices[0].message.content;
+    const aiResponse = chatCompletion.choices[0]?.message?.content || "I'm sorry, I couldn't process that.";
 
     res.status(200).json({
       success: true,
@@ -66,10 +88,10 @@ Examples of page contexts: dashboard, assignments, calendar, priority, groups, s
       timestamp: new Date(),
     });
   } catch (error) {
-    console.error("Error getting AI message:", error.message);
+    console.error("Error in AI integration:", error.message);
     res.status(500).json({
       success: false,
-      message: "Failed to get AI response",
+      message: "AI Service Integration Error",
       error: error.message,
     });
   }
@@ -145,7 +167,6 @@ export const saveChatMessage = (req, res) => {
       });
     }
 
-    // Validate message type
     if (!["user", "bot"].includes(type)) {
       return res.status(400).json({
         success: false,
@@ -153,8 +174,6 @@ export const saveChatMessage = (req, res) => {
       });
     }
 
-    // In a production app, you would save this to a database
-    // For now, we just acknowledge the message
     res.status(201).json({
       success: true,
       message: "Message recorded",
@@ -178,4 +197,5 @@ export default {
   getGuidance,
   getTopics,
   saveChatMessage,
+  getAIMessage
 };
